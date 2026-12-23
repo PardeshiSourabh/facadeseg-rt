@@ -17,10 +17,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from .errors import InputError
 from .images import Rgb
 from .report import image_report, overlay
-from .runtime import STRIDE, Device, Engine, ModelInfo, Prediction, shrink, working_size
+from .runtime import STRIDE, TILE, Device, Engine, ModelInfo, Prediction, shrink, working_size
 from .weights import default_weights
 
-TILE = 1024
 MARGIN = 96
 LARGEST_SIDE = 8192
 # Phone panoramas and orthophotos are far beyond Pillow's default warning limit.

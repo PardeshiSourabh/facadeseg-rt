@@ -15,6 +15,7 @@ from .errors import FacadeSegError, InputError, MissingExtraError
 from .version import __version__
 
 log = logging.getLogger("facadeseg_rt")
+DEVICES = ("auto", "cpu", "cuda", "tensorrt")
 TRAIN_HINT = 'This command needs the training packages. Install "facadeseg-rt[train,compare]".'
 
 
@@ -170,6 +171,8 @@ def _contender(args: argparse.Namespace) -> tuple[str, Any, float, Any]:
         engine = Engine(args.weights, args.device)
         info = engine.info
         return info.version, lambda image: engine.predict(image, args.side), info.soiled_above, info
+    if args.device == "tensorrt":
+        raise InputError("--device tensorrt needs an exported model, given with --weights")
     from .comparators import COMPARATORS
     from .data.manifest import read_manifest
     from .release import tune
@@ -238,7 +241,7 @@ def _parser() -> argparse.ArgumentParser:
 
     model = argparse.ArgumentParser(add_help=False)
     model.add_argument("--weights", type=Path, help="model file; the released model is used by default")
-    model.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    model.add_argument("--device", default="auto", choices=DEVICES)
     model.add_argument("--offline", action="store_true", help="never download, use the cached model only")
     model.add_argument("--side", type=int, help="working size of the long edge in pixels")
     data = argparse.ArgumentParser(add_help=False)
@@ -278,7 +281,7 @@ def _parser() -> argparse.ArgumentParser:
     which.add_argument("--comparator", choices=["clipseg", "grounded-sam"], help="an off-the-shelf model")
     p.add_argument("--tune-on", default="bfdd", help="dataset that sets the comparator's dirt threshold")
     p.add_argument("--split", default="test", choices=["train", "val", "test"])
-    p.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda"])
+    p.add_argument("--device", default="auto", choices=DEVICES)
     p.add_argument("--side", type=int)
     p.add_argument("--out", type=Path)
     p.set_defaults(run=evaluate)

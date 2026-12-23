@@ -90,7 +90,7 @@ def test_a_gpu_that_cannot_start_is_reported_in_one_line(
         return start(path, options, providers=providers, **more)
 
     both = [("CUDAExecutionProvider", {}), "CPUExecutionProvider"]
-    monkeypatch.setattr("facadeseg_rt.runtime._providers", lambda device: both)
+    monkeypatch.setattr("facadeseg_rt.runtime._providers", lambda device, weights: both)
     monkeypatch.setattr(ort, "InferenceSession", without_gpu)
     assert Engine(tiny_model).device == "cpu"
     assert [r.message for r in caplog.records] == [
@@ -98,6 +98,22 @@ def test_a_gpu_that_cannot_start_is_reported_in_one_line(
     ]
     with pytest.raises(ResourceError, match="CUDA was requested"):
         Engine(tiny_model, "cuda")
+
+
+def test_tensorrt_never_falls_back_unnoticed(
+    tiny_model: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("FACADESEG_RT_CACHE", str(tmp_path))
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    with pytest.raises(ResourceError, match="TensorRT"):
+        Engine(tiny_model, "tensorrt")
+
+
+def test_a_picture_beyond_the_range_of_the_tensorrt_engine_is_refused(tiny_model: Path) -> None:
+    engine = Engine(tiny_model, "cpu")
+    engine.device = "tensorrt"
+    with pytest.raises(InputError, match="--side"):
+        engine.infer(np.zeros((32, 1056, 3), np.uint8))
 
 
 def test_offline_without_a_cached_model_explains_what_to_do(
