@@ -1,0 +1,67 @@
+# Third-party credits
+
+The MIT licence in `LICENSE` covers the code in this repository. It does not cover the datasets or the
+trained weights. Weights have their own terms, stated in the model card and inside each model file.
+
+## Datasets
+
+None of these are redistributed here. `facadeseg-rt prepare` downloads them from their publishers.
+`docs/dataset-audit.md` records how each licence was checked.
+
+| Dataset | Licence | Used for | Changes made |
+|---|---|---|---|
+| [Hznu Facade](https://data.mendeley.com/datasets/k387xkyc5f/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Training and testing facade parts | Resized; polygons drawn as masks and merged into five classes |
+| [BFDD](https://data.mendeley.com/datasets/9ych7czvyg/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Training and testing soiling | Stain labels kept; other defects ignored |
+| [Cracks in the Foundation](https://huggingface.co/datasets/ibm-research/cif-dataset) | [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/) | Training soiling | Subset, resized; algae, rust and mineral labels kept |
+| [CMP Facade Database](https://cmp.felk.cvut.cz/~tylecr1/facade/) | CC BY-SA | Testing facade parts only | Twelve classes merged into four |
+
+Please cite the original authors when you use a model trained on their data:
+
+- Shuchang Xu, Fan Wu, Junjie Cheng, Wenzhen Yang. High resolution building facade dataset for facade
+  elements parsing. *Data in Brief* 62, 111950 (2025). https://doi.org/10.1016/j.dib.2025.111950
+- Lai Wei, Hong Huang, Xiang Nie, Qian Wang. BFDD: A Pixel-Level Aligned RGB-IR Image Dataset for Building
+  Facade Defect Segmentation. Mendeley Data, V1 (2026). https://doi.org/10.17632/9ych7czvyg.1
+- Nicola Farronato et al. Cracks in the Foundation: A Civil Infrastructure Dataset to Challenge Vision
+  Foundation Models. arXiv:2605.18413 (2026). https://arxiv.org/abs/2605.18413
+- Radim Tylecek, Radim Sara. Spatial Pattern Templates for Recognition of Objects with Regular Structure.
+  GCPR 2013.
+
+## Pretrained weights
+
+| Weights | Licence | Used for |
+|---|---|---|
+| [`mobilenetv3_large_100.ra_in1k`](https://huggingface.co/timm/mobilenetv3_large_100.ra_in1k) by Ross Wightman, trained on ImageNet-1k | Apache-2.0 | Starting point of the encoder |
+| [DINOv2 ViT-B/14](https://huggingface.co/timm/vit_base_patch14_dinov2.lvd142m) by Meta AI | Apache-2.0 | Frozen encoder of the offline teacher |
+| [PIDNet-S](https://github.com/open-mmlab/mmsegmentation/tree/main/configs/pidnet) by OpenMMLab, trained on ImageNet-1k | Apache-2.0 | Starting point of the PIDNet experiment |
+
+Used only to compare results, never to train or to label: [CLIPSeg](https://huggingface.co/CIDAS/clipseg-rd64-refined),
+[Grounding DINO tiny](https://huggingface.co/IDEA-Research/grounding-dino-tiny) and
+[SAM 2.1 small](https://huggingface.co/facebook/sam2.1-hiera-small), all Apache-2.0.
+
+## Software
+
+`facadeseg-rt predict` uses ONNX Runtime (MIT), OpenCV (Apache-2.0), NumPy (BSD-3-Clause) and Pillow
+(MIT-CMU). OpenCV's published wheels include FFmpeg under the LGPL-2.1. Training also uses PyTorch
+(BSD-3-Clause), timm (Apache-2.0), ONNX (Apache-2.0) and PyArrow (Apache-2.0). They are installed as
+separate packages.
+
+`src/facadeseg_rt/pidnet.py` is adapted from [PIDNet](https://github.com/XuJiacong/PIDNet), under this licence:
+
+> MIT License
+>
+> Copyright (c) 2022 Jiacong Xu
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+> associated documentation files (the "Software"), to deal in the Software without restriction, including
+> without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+> following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial
+> portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+> LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+> EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+> AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+> OR OTHER DEALINGS IN THE SOFTWARE.
