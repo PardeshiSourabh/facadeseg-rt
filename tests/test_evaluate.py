@@ -44,6 +44,15 @@ def test_soiling_scores_match_a_hand_count() -> None:
     assert result["false_alarm_rate"] == pytest.approx(200 / 1160, abs=1e-4)
 
 
+def test_dirt_on_a_wall_that_was_not_recognised_is_counted() -> None:
+    truth = np.full((40, 40), Soiling.CLEAN, np.uint8)
+    truth[:10] = Soiling.SOILED
+    prediction = output(np.zeros((40, 40)))
+    prediction.part[:, :10] = Part.BACKGROUND
+    result = summarise_soiling([score(prediction, record(), None, truth)], threshold=0.5)
+    assert result["dirt_on_recognised_wall"] == 0.75
+
+
 def test_dirt_only_labels_never_claim_a_false_alarm_rate() -> None:
     truth = np.full((40, 40), IGNORE, np.uint8)
     truth[:10] = Soiling.SOILED

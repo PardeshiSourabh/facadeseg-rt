@@ -51,6 +51,7 @@ class ImageScore:
     clean: Counts | None = None
     unlabelled: Counts | None = None
     windows: Counts | None = None
+    placed: Counts | None = None
     shown: Counts | None = None
 
 
@@ -77,6 +78,8 @@ def score(
         result.soiled = histogram(output.soiling, counted & dirty)
         result.clean = histogram(output.soiling, counted & clean)
         result.unlabelled = histogram(output.soiling, counted & (soiling == IGNORE))
+        found_wall = np.isin(output.part, ASSESSED_PARTS)
+        result.placed = np.array([(counted & dirty & found_wall).sum(), (counted & dirty).sum()], np.int64)
         if parts is not None:
             glass = parts == Part.WINDOW
             result.windows = np.stack([histogram(output.soiling, glass & t) for t in (dirty, clean)])
@@ -191,6 +194,7 @@ def summarise_soiling(scores: Sequence[ImageScore], threshold: float) -> dict[st
     if not total[1].any():
         return _dirt_only(scores, hit / max(int(total[0].sum()), 1), threshold)
     positives, negatives = int(total[0].sum()), int(total[1].sum())
+    on_wall, dirty = np.sum([s.placed for s in scores], axis=0)
     clean_iou = (negatives - false) / max(negatives + positives - hit, 1)
     iou = soiled_iou(total, threshold)
     return {
@@ -211,6 +215,8 @@ def summarise_soiling(scores: Sequence[ImageScore], threshold: float) -> dict[st
         "recall_at_false_alarm": {
             str(rate): _round(curve.at_false_alarm(rate)[0]) for rate in FALSE_ALARM_RATES
         },
+        # Dirt is only ever reported on a wall or door, so a wall that is not recognised hides its dirt.
+        "dirt_on_recognised_wall": _round(int(on_wall) / max(int(dirty), 1)),
         "per_image_iou": _spread(
             [
                 soiled_iou(np.stack([s.soiled, s.clean]), threshold)
