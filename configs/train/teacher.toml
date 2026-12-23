@@ -1,0 +1,27 @@
+# Large, slow network that is only used offline to label what the datasets leave blank.
+name = "teacher"
+track = "releasable"
+test = ["cmp"]
+seed = 1
+encoder = "vit_base_patch14_dinov2.lvd142m"
+width = 256
+steps = 8000
+batch = 12
+size = 644
+side = 1536
+check_every = 2000
+
+[[sources]]
+name = "hznu"
+weight = 0.4
+zoom = [0.25, 1.3]
+
+[[sources]]
+name = "bfdd"
+weight = 0.35
+zoom = [0.6, 2.0]
+
+[[sources]]
+name = "cif"
+weight = 0.25
+zoom = [0.25, 1.2]
