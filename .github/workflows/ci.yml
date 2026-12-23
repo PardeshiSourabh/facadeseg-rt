@@ -59,7 +59,7 @@ jobs:
           activate-environment: true
       - run: uv build
       - run: uv pip install --no-sources -e ".[cpu,train]"
-      - run: python tools/make_test_model.py dist/test-model.onnx dist/test-photo.png
+      - run: python tools/make_test_data.py dist/test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
@@ -82,7 +82,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install "$(ls facadeseg_rt-*.whl)[cpu]"
-      - run: facadeseg-rt predict test-photo.png --weights test-model.onnx --out results
-      - run: python -c "import json; print(json.load(open('results/test-photo.json'))['summary'])"
+      - run: facadeseg-rt predict test/photo.jpg --weights test/model.onnx --out results
+      - run: python -c "import json; assert 0.06 < json.load(open('results/photo.json'))['summary']['soiled_share'] < 0.08"
       - name: Training packages must not be needed
         run: python -c "import importlib.util as u; assert not u.find_spec('torch')"
