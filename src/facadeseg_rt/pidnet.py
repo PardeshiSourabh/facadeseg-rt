@@ -195,14 +195,11 @@ def boundary_loss(logits: Tensor, parts: Tensor) -> Tensor:
     """Teaches the boundary branch where parts meet, as the original training recipe does."""
     target = parts.float()[:, None]
     low, high = -F.max_pool2d(-target, 5, 1, 2), F.max_pool2d(target, 5, 1, 2)
-    known = high[:, 0] != IGNORE
-    if not known.any():
-        return logits.sum() * 0.0
-    edge = (low != high)[:, 0].float()
-    share = edge[known].mean().clamp(0.01, 0.99)
-    weight = torch.where(edge > 0, 1 - share, share)
-    loss = F.binary_cross_entropy_with_logits(logits.float()[:, 0], edge, weight, reduction="none")
-    return loss[known].mean()
+    known, edge = (high != IGNORE).float(), (low != high).float()
+    count = known.sum().clamp_min(1)
+    share = ((edge * known).sum() / count).clamp(0.01, 0.99)
+    weight = torch.where(edge > 0, 1 - share, share) * known
+    return F.binary_cross_entropy_with_logits(logits.float(), edge, weight, reduction="sum") / count
 
 
 # Published names on the left, ours on the right. The boundary branch was never pretrained.

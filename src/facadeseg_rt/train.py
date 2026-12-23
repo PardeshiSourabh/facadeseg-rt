@@ -9,6 +9,7 @@ import subprocess
 import time
 import tomllib
 from collections.abc import Callable, Iterator, Sequence
+from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from threading import Lock
@@ -17,7 +18,6 @@ from typing import Any
 import numpy as np
 import torch
 from torch import Tensor, nn
-from torch.optim.swa_utils import AveragedModel
 from torch.utils.data import DataLoader, Sampler
 
 from . import evaluate
@@ -180,14 +180,16 @@ def _groups(model: nn.Module, config: TrainConfig) -> list[dict[str, Any]]:
     ]
 
 
-def _averaging(limit: float) -> Callable[[Tensor, Tensor, Tensor | int], Tensor]:
-    """Moving average that starts fast, so early checks do not still contain the random initial weights."""
+@torch.no_grad()
+def _follow(average: nn.Module, model: nn.Module, step: int, limit: float) -> None:
+    """Moving average that starts fast, so early checks do not still contain the random initial weights.
 
-    def update(average: Tensor, current: Tensor, count: Tensor | int) -> Tensor:
-        decay = min(limit, (1 + int(count)) / (10 + int(count)))
-        return average * decay + current * (1 - decay)
-
-    return update
+    All tensors are updated in one call, so that the processor does not wait for the GPU at each of them.
+    """
+    decay = min(limit, (1 + step) / (10 + step)) if step else 0.0
+    both = zip(average.state_dict().values(), model.state_dict().values(), strict=True)
+    kept, current = zip(*[(a, b) for a, b in both if a.is_floating_point()], strict=True)
+    torch._foreach_lerp_(kept, current, 1 - decay)
 
 
 def _schedule(config: TrainConfig) -> Callable[[int], float]:
@@ -251,7 +253,7 @@ def train(
     torch.manual_seed(config.seed)
     pretrained = config.pretrained and not (resume and last.exists())
     model = build(config.encoder, config.width, pretrained).to(target)
-    average = AveragedModel(model, avg_fn=_averaging(config.ema), use_buffers=True)
+    average = deepcopy(model).eval().requires_grad_(False)
     optimiser = torch.optim.AdamW(_groups(model, config))
     schedule = torch.optim.lr_scheduler.LambdaLR(optimiser, _schedule(config))
     step, top, stale, history = 0, -1.0, 0, []
@@ -321,7 +323,7 @@ def train(
         nn.utils.clip_grad_norm_([p for p in model.parameters() if p.grad is not None], 5.0)
         optimiser.step()
         schedule.step()
-        average.update_parameters(model)
+        _follow(average, model, step, config.ema)
         step += 1
         if step % 100 == 0:
             if not torch.isfinite(loss):
@@ -331,13 +333,12 @@ def train(
             log.info("step %d loss %.3f %s, %.1f steps/s", step, loss.item(), shown, speed)
         finished = step == limit
         if step % config.check_every == 0 or finished:
-            average.eval()
             scores = validate(torch_predictor(average, target, config.side), held_out, root)
             history.append({"step": step, **scores})
             log.info("check at %d: %s", step, " ".join(f"{k} {v:.4f}" for k, v in scores.items()))
             if scores["score"] > top:
                 top, stale = scores["score"], 0
-                _save({**facts, "model": average.module.state_dict(), "step": step, "scores": scores}, best)
+                _save({**facts, "model": average.state_dict(), "step": step, "scores": scores}, best)
             else:
                 stale += 1
             _save(

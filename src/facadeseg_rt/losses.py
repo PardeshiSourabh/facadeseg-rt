@@ -14,22 +14,21 @@ def segmentation_loss(logits: Tensor, target: Tensor, class_weights: Tensor | No
     """Cross-entropy plus Dice over labelled pixels.
 
     A batch without any labels gives exactly zero with a valid gradient, so one head can go
-    untrained for a step without turning the whole loss into NaN.
+    untrained for a step without turning the whole loss into NaN. Nothing here depends on the values of the
+    labels, because a GPU has to finish all earlier work before such a question can be answered.
     """
     logits = logits.float()
     valid = target != IGNORE
-    if not valid.any():
-        return logits.sum() * 0.0
-    target = target.long()
-    pixel = F.cross_entropy(logits, target, weight=class_weights, ignore_index=IGNORE, reduction="sum")
-    weight_sum = valid.sum() if class_weights is None else class_weights[target[valid]].sum()
+    known = target.long().masked_fill(~valid, 0)
+    pixel = F.cross_entropy(logits, target.long(), weight=class_weights, ignore_index=IGNORE, reduction="sum")
+    weight = valid.float() if class_weights is None else class_weights[known] * valid
     probabilities = logits.softmax(1) * valid.unsqueeze(1)
-    truth = F.one_hot(target.masked_fill(~valid, 0), logits.shape[1]).movedim(-1, 1) * valid.unsqueeze(1)
+    truth = F.one_hot(known, logits.shape[1]).movedim(-1, 1) * valid.unsqueeze(1)
     overlap = (probabilities * truth).sum((0, 2, 3))
     size = (probabilities + truth).sum((0, 2, 3))
     present = truth.sum((0, 2, 3)) > 0
-    dice = 1 - (2 * overlap[present] / size[present].clamp_min(1e-6)).mean()
-    return pixel / weight_sum + dice
+    dice = (1 - 2 * overlap / size.clamp_min(1e-6)) * present
+    return pixel / weight.sum().clamp_min(1e-6) + dice.sum() / present.sum().clamp_min(1)
 
 
 def soiling_loss(logits: Tensor, target: Tensor, class_weights: Tensor | None = None) -> Tensor:
