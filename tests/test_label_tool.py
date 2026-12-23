@@ -4,6 +4,7 @@ import sys
 import threading
 import zlib
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -14,12 +15,15 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools" / "label_soiling"))
 import server as tool
 
-from facadeseg_rt.data.manifest import read_manifest
+from facadeseg_rt.data.manifest import read_manifest, write_manifest
+from facadeseg_rt.taxonomy import ASSESSED_PARTS, Part
 
 
 @pytest.fixture
 def address(make_dataset: Callable[..., Path]) -> Iterator[tuple[int, Path]]:
     root = make_dataset("hznu", soiling=False)
+    flight = make_dataset("bfdd", parts=False) / "manifests" / "bfdd.jsonl"
+    write_manifest([replace(r, split="test") for r in read_manifest(flight)], flight)
 
     class Handler(tool.Handler):
         store = tool.Store(root)
@@ -78,16 +82,24 @@ def test_finished_masks_become_a_test_set(
         send(port, "POST", f"/mask/{item['key']}", zlib.compress(drawn.tobytes()))
     monkeypatch.setattr(sys, "argv", ["collect.py", "--data", str(root)])
     collect.main()
-    records = read_manifest(root / "manifests/hand.jsonl")
-    assert len(records) == len([i for i in items if i["stage"] != "repeat"])
-    assert all(r.parts and r.soiling and (root / r.soiling).exists() for r in records)
-    assert {r.split for r in records} == {"val"}  # the drawn dataset has no test photos
+    buildings, flight = (read_manifest(root / f"manifests/{name}.jsonl") for name in ("hand", "hand_drone"))
+    assert len(buildings) == len([i for i in items if i["stage"] == "pilot"])
+    assert {r.split for r in buildings} == {"val"}  # the drawn buildings have no test photos
+    assert all(r.parts and r.soiling and (root / r.soiling).exists() for r in buildings)
+    assert len(flight) == 8 and {r.split for r in flight} == {"test"}
+    assert all(r.soiling and "labels/soiling/drone" in r.soiling for r in flight)
+    assert "BFDD's own labels cover" in capsys.readouterr().out
+
+
+def test_drone_photos_count_everywhere(address: tuple[int, Path]) -> None:
+    port, _ = address
+    key = next(i["key"] for i in json.loads(send(port, "GET", "/items")[1]) if i["stage"] == "drone")
+    image = np.frombuffer(send(port, "GET", f"/parts/{key}")[1], np.uint8)
+    assert np.unique(cv2.imdecode(image, cv2.IMREAD_UNCHANGED)).tolist() == [Part.WALL]
 
 
 def test_agreement_leaves_out_unsure_pixels_and_other_parts() -> None:
     import collect
-
-    from facadeseg_rt.taxonomy import ASSESSED_PARTS, Part
 
     first, second = np.zeros((10, 10), np.uint8), np.zeros((10, 10), np.uint8)
     parts = np.full((10, 10), Part.WALL, np.uint8)

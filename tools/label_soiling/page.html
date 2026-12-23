@@ -39,7 +39,7 @@
   <div><h2>View</h2><div class="row"><button id="fit">Fit</button><button id="hide">Labels</button><button id="dimmer">Dimming</button></div></div>
   <div class="row two"><button id="undo">Undo</button><button id="back">Previous</button></div>
   <button id="done" class="main">Done, next photo</button>
-  <dl><dt>Pilot</dt><dd id="nPilot"></dd><dt>Repeat</dt><dd id="nRepeat"></dd><dt>Test</dt><dd id="nTest"></dd><dt>Time on this photo</dt><dd id="time"></dd><dt>Average per photo</dt><dd id="mean"></dd></dl>
+  <dl><dt>Pilot</dt><dd id="nPilot"></dd><dt>Repeat</dt><dd id="nRepeat"></dd><dt>Drone</dt><dd id="nDrone"></dd><dt>Test</dt><dd id="nTest"></dd><dt>Time on this photo</dt><dd id="time"></dd><dt>Average per photo</dt><dd id="mean"></dd></dl>
   <div><h2>Photos in this stage</h2><div id="list"></div></div>
   <div><h2>Keys</h2><table>
     <tr><td>Soiled, unsure, erase</td><td>1 2 3</td></tr><tr><td>Brush, lasso</td><td>B L</td></tr><tr><td>Brush size</td><td>[ ]</td></tr>
@@ -75,7 +75,7 @@ function press() {
 }
 function counts() {
   const of = s => items.filter(i => i.stage===s), n = s => `${of(s).filter(i=>i.done).length} of ${of(s).length}`;
-  $('nPilot').textContent = n('pilot'); $('nRepeat').textContent = n('repeat'); $('nTest').textContent = n('test');
+  $('nPilot').textContent = n('pilot'); $('nRepeat').textContent = n('repeat'); $('nDrone').textContent = n('drone'); $('nTest').textContent = n('test');
   const done = items.filter(i=>i.done); $('mean').textContent = done.length ? minutes(done.reduce((a,i)=>a+i.seconds,0)/done.length) : '';
   const list = $('list'); list.replaceChildren(...of(items[at].stage).map(i => { const b = document.createElement('button'), k = items.indexOf(i);
     b.className = (i.done?'done ':'') + (k===at?'now':''); b.title = i.stage==='repeat' ? `Repeat ${k}` : i.key; b.setAttribute('aria-label', b.title); b.onclick = () => go(k); return b; }));

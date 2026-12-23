@@ -1,10 +1,13 @@
 # Soiling labelling rules
 
-These rules apply to the hand-drawn soiling masks on Hznu Facade photos. Each photo gets one of three
-values per pixel: **soiled**, **clean** or **unsure**. Anything left unpainted counts as clean, so look
-over the whole facade before marking a photo as done.
+These rules apply to the hand-drawn soiling masks on photos of whole buildings from Hznu Facade, and on
+close-up drone photos from the BFDD test flight. Each photo gets one of three values per pixel: **soiled**,
+**clean** or **unsure**. Anything left unpainted counts as clean, so look over the whole facade before
+marking a photo as done.
 
-Only walls, windows and doors count. Sky, ground, trees and cars are dimmed and are never scored.
+Only walls, windows and doors count. On photos of whole buildings, sky, ground, trees and cars are dimmed
+and are never scored. The drone photos have no part labels, so nothing is dimmed there. Paint dirty-looking
+roofs, solar panels and plants as unsure.
 
 ## Soiled
 

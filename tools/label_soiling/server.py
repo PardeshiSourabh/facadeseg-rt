@@ -19,14 +19,18 @@ import cv2
 import numpy as np
 
 from facadeseg_rt.data.manifest import Record, read_manifest
+from facadeseg_rt.taxonomy import Part
 
 SEED = 7
-PILOT, REPEAT, TEST = 20, 5, 100
+PILOT, REPEAT, DRONE, TEST = 20, 5, 20, 100
 VALUES = {0, 1, 255}
 
 
-def choose(records: list[Record]) -> list[tuple[str, Record]]:
-    """One photo per building. The pilot comes from validation data, the test set from test data."""
+def choose(records: list[Record], flight: list[Record]) -> list[tuple[str, Record]]:
+    """One photo per building, plus close-up photos spread evenly over the drone flight kept for testing.
+
+    The pilot comes from validation data, the rest from test data.
+    """
     rng = random.Random(SEED)
 
     def pick(split: str, count: int) -> list[Record]:
@@ -39,8 +43,15 @@ def choose(records: list[Record]) -> list[tuple[str, Record]]:
 
     pilot = pick("val", PILOT)
     repeat = rng.sample(pilot[: PILOT - REPEAT], min(REPEAT, max(0, len(pilot) - REPEAT)))
-    named = [("pilot", r) for r in pilot] + [("repeat", r) for r in repeat]
-    return named + [("test", r) for r in pick("test", TEST)]
+    held_out = sorted((r for r in flight if r.split == "test"), key=lambda r: r.id)
+    spread = np.linspace(0, len(held_out) - 1, min(DRONE, len(held_out))).round().astype(int)
+    stages = {
+        "pilot": pilot,
+        "repeat": repeat,
+        "drone": [held_out[i] for i in spread],
+        "test": pick("test", TEST),
+    }
+    return [(stage, r) for stage, chosen in stages.items() for r in chosen]
 
 
 class Store:
@@ -48,7 +59,10 @@ class Store:
         self.root = root
         self.folder = root / "labels" / "soiling"
         self.lock = threading.Lock()
-        chosen = choose(read_manifest(root / "manifests" / "hznu.jsonl"))
+        flight = root / "manifests" / "bfdd.jsonl"
+        chosen = choose(
+            read_manifest(root / "manifests" / "hznu.jsonl"), read_manifest(flight) if flight.exists() else []
+        )
         self.items = {f"{stage}-{r.id.rpartition('/')[2]}": (stage, r) for stage, r in chosen}
         self.log = self.folder / "progress.json"
         self.progress = json.loads(self.log.read_text()) if self.log.exists() else {}
@@ -122,9 +136,13 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(json.dumps(store.listing()).encode(), "application/json")
         elif key in store.items and name in {"image", "parts"}:
             record = store.items[key][1]
-            stored = record.image if name == "image" else record.parts
-            kind = "image/jpeg" if name == "image" else "image/png"
-            self._reply((store.root / str(stored)).read_bytes(), kind)
+            if name == "image":
+                self._reply((store.root / record.image).read_bytes(), "image/jpeg")
+            elif record.parts:
+                self._reply((store.root / record.parts).read_bytes(), "image/png")
+            else:
+                everything = np.full((record.height, record.width), Part.WALL, np.uint8)
+                self._reply(cv2.imencode(".png", everything)[1].tobytes(), "image/png")
         elif key in store.items and name == "mask":
             path = store.mask_path(key)
             self._reply(path.read_bytes() if path.exists() else b"", "image/png")
