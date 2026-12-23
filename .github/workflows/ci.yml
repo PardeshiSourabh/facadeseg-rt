@@ -101,6 +101,31 @@ jobs:
       - run: docker run --rm --network none -v "$PWD/work:/work" facadeseg-rt predict test/photo.jpg --weights test/model.onnx --out results
       - run: test -s work/results/photo_overlay.jpg
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          activate-environment: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: uv pip install --no-sources -e "..[cpu,train]"
+      - run: python ../tools/make_test_data.py testdata
+      - run: python ../tools/web_assets.py --weights testdata/model.onnx --inspect testdata/flight --photo testdata/photo.jpg
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run types
+      - run: npm test
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run e2e
+
   secrets:
     runs-on: ubuntu-latest
     env:

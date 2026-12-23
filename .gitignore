@@ -13,3 +13,10 @@ dist/
 *.pt
 node_modules/
 .next/
+/web/out/
+/web/public/data/
+/web/public/ort/
+/web/src/generated/
+/web/next-env.d.ts
+/web/test-results/
+*.tsbuildinfo

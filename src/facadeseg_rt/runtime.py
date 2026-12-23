@@ -120,6 +120,7 @@ class Engine:
         stored = self.session.get_modelmeta().custom_metadata_map.get(METADATA_KEY)
         if stored is None:
             raise WeightsError(f"{weights} is not a facadeseg-rt model")
+        self.path = weights
         self.info = ModelInfo.from_json(stored)
         self._one_at_a_time = Lock()
         self.device = "cuda" if self.session.get_providers()[0].startswith("CUDA") else "cpu"

@@ -45,6 +45,10 @@ Used only to compare results, never to train or to label: [CLIPSeg](https://hugg
 (BSD-3-Clause), timm (Apache-2.0), ONNX (Apache-2.0) and PyArrow (Apache-2.0). They are installed as
 separate packages.
 
+The web app is built from Next.js, React, Radix UI and ONNX Runtime Web, all under the MIT licence, and serves
+the IBM Plex Sans font under the [OFL-1.1](https://openfontlicense.org/). Next.js also installs sharp, which
+includes libvips under the LGPL-3.0. The finished site neither uses nor contains it.
+
 `src/facadeseg_rt/pidnet.py` is adapted from [PIDNet](https://github.com/XuJiacong/PIDNet), under this licence:
 
 > MIT License

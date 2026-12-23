@@ -11,6 +11,23 @@ updates:
       # NumPy 2.5 needs Python 3.12, and this project still supports 3.11.
       - dependency-name: numpy
         versions: [">=2.5"]
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    groups:
+      web:
+        patterns: ["*"]
+    ignore:
+      # The lint rules do not support newer versions yet.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+      - dependency-name: eslint
+        versions: [">=10"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
   - package-ecosystem: github-actions
     directory: /
     schedule:

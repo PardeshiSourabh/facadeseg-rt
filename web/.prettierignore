@@ -1,0 +1,6 @@
+src/generated
+public
+out
+.next
+package-lock.json
+testdata
