@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from facadeseg_rt import FacadeSegmenter
-from facadeseg_rt.errors import InputError, WeightsError
+from facadeseg_rt.errors import InputError, ResourceError, WeightsError
 from facadeseg_rt.predict import open_image, predict_tiled
 from facadeseg_rt.runtime import Engine, ModelInfo, Prediction
 from facadeseg_rt.weights import default_weights
@@ -75,6 +75,29 @@ def test_other_onnx_files_are_rejected(tmp_path: Path) -> None:
     (tmp_path / "x.onnx").write_bytes(b"junk")
     with pytest.raises(WeightsError, match="could not be loaded"):
         Engine(tmp_path / "x.onnx", "cpu")
+
+
+def test_a_gpu_that_cannot_start_is_reported_in_one_line(
+    tiny_model: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import onnxruntime as ort
+
+    start = ort.InferenceSession
+
+    def without_gpu(path: str, options: Any, providers: list[Any], **more: Any) -> Any:
+        if providers != ["CPUExecutionProvider"]:
+            raise RuntimeError("no CUDA-capable device is detected")
+        return start(path, options, providers=providers, **more)
+
+    both = [("CUDAExecutionProvider", {}), "CPUExecutionProvider"]
+    monkeypatch.setattr("facadeseg_rt.runtime._providers", lambda device: both)
+    monkeypatch.setattr(ort, "InferenceSession", without_gpu)
+    assert Engine(tiny_model).device == "cpu"
+    assert [r.message for r in caplog.records] == [
+        "The NVIDIA GPU cannot be used, so this runs on the processor, which is slower"
+    ]
+    with pytest.raises(ResourceError, match="CUDA was requested"):
+        Engine(tiny_model, "cuda")
 
 
 def test_offline_without_a_cached_model_explains_what_to_do(

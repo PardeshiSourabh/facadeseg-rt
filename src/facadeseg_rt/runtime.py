@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +18,7 @@ from .errors import MissingExtraError, ResourceError, WeightsError
 from .images import Rgb
 from .taxonomy import FACADE_PARTS, Mask
 
+log = logging.getLogger(__name__)
 Map = NDArray[np.float32]
 Device = Literal["auto", "cpu", "cuda"]
 STRIDE = 32
@@ -113,8 +115,16 @@ class Engine:
             raise WeightsError(f"Model file not found: {weights}")
         options = ort.SessionOptions()
         options.log_severity_level = 3
+
+        def start(chosen: list[Any]) -> Any:
+            # ONNX Runtime can fall back by itself, but prints internal errors to the screen when it does.
+            return ort.InferenceSession(str(weights), options, providers=chosen, enable_fallback=0)
+
         try:
-            self.session = ort.InferenceSession(str(weights), options, providers=providers)
+            try:
+                self.session = start(providers)
+            except Exception:
+                self.session = start(["CPUExecutionProvider"])
         except Exception as error:
             raise WeightsError(f"{weights} could not be loaded as a model: {error}") from error
         stored = self.session.get_modelmeta().custom_metadata_map.get(METADATA_KEY)
@@ -126,6 +136,8 @@ class Engine:
         self.device = "cuda" if self.session.get_providers()[0].startswith("CUDA") else "cpu"
         if device == "cuda" and self.device != "cuda":
             raise ResourceError("CUDA was requested but ONNX Runtime could not start it. Check the driver.")
+        if self.device == "cpu" and len(providers) > 1:
+            log.warning("The NVIDIA GPU cannot be used, so this runs on the processor, which is slower")
 
     def infer(self, image: Rgb) -> Prediction:
         """Segment an image whose sides are already multiples of 32."""
