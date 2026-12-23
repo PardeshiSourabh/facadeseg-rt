@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FacadeSeg-RT report 1.0",
+  "description": "Written by `facadeseg-rt predict` for images and videos, and by `facadeseg-rt inspect`. New optional fields may be added in 1.x. Fields are renamed or removed only in a new major version.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "source",
+    "model",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "source": {
+      "type": "string"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "frames": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "version",
+        "track",
+        "licence"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "track": {
+          "enum": [
+            "releasable",
+            "research"
+          ]
+        },
+        "licence": {
+          "type": "string"
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": [
+        "soiled_above",
+        "clean_below",
+        "min_confidence"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/share"
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "soiled_share",
+        "unsure_share"
+      ],
+      "properties": {
+        "facade_share": {
+          "$ref": "#/$defs/share",
+          "description": "Share of the image that is facade."
+        },
+        "assessed_share": {
+          "$ref": "#/$defs/share",
+          "description": "Share of the facade that was judged for dirt: walls and doors, not windows."
+        },
+        "soiled_share": {
+          "$ref": "#/$defs/share",
+          "description": "Share of the judged surface that is dirty."
+        },
+        "unsure_share": {
+          "$ref": "#/$defs/share",
+          "description": "Share of the judged surface that needs a closer look."
+        },
+        "by_part": {
+          "type": "object",
+          "propertyNames": {
+            "enum": [
+              "wall",
+              "window",
+              "door"
+            ]
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "share_of_facade",
+              "soiled_share",
+              "unsure_share"
+            ],
+            "properties": {
+              "share_of_facade": {
+                "$ref": "#/$defs/share"
+              },
+              "soiled_share": {
+                "$ref": "#/$defs/share_or_null"
+              },
+              "unsure_share": {
+                "$ref": "#/$defs/share_or_null"
+              }
+            }
+          }
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/region"
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "seconds",
+          "soiled_share",
+          "unsure_share"
+        ]
+      }
+    },
+    "views": {
+      "type": "object",
+      "required": [
+        "placed",
+        "skipped",
+        "outlines"
+      ],
+      "properties": {
+        "placed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outlines": {
+          "type": "object"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "region": {
+      "type": "object",
+      "required": [
+        "rank",
+        "part",
+        "box",
+        "area_px",
+        "share_of_facade",
+        "soiling",
+        "priority"
+      ],
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "part": {
+          "enum": [
+            "wall",
+            "window",
+            "door"
+          ]
+        },
+        "box": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "area_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "share_of_facade": {
+          "$ref": "#/$defs/share"
+        },
+        "soiling": {
+          "$ref": "#/$defs/share"
+        },
+        "priority": {
+          "$ref": "#/$defs/share"
+        },
+        "best_view": {
+          "type": "string"
+        }
+      }
+    },
+    "share_or_null": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Null means this part was found but not judged for dirt."
+    }
+  }
+}
