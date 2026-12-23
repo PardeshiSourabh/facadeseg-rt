@@ -115,6 +115,7 @@ def test_views_depend_only_on_seed_and_index(make_dataset: Callable[..., Path]) 
     first, second = (TrainingViews(records, sources, root, size=96, length=50, seed=5) for _ in range(2))
     for a, b in zip(first[17], second[17], strict=True):
         assert torch.equal(a, b)
+    assert not torch.equal(first[16][0], first[17][0])  # two views of one photo
     assert not torch.equal(first[17][0], first[18][0])
 
 

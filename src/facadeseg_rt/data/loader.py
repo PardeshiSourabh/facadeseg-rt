@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import cv2
@@ -86,6 +87,10 @@ def photometric(rng: Rng, image: Rgb) -> Rgb:
 
 
 _REDUCED = {1: cv2.IMREAD_COLOR, 2: cv2.IMREAD_REDUCED_COLOR_2, 4: cv2.IMREAD_REDUCED_COLOR_4}
+# Two views in a row come from the same photo, because decoding it takes longer than all other steps.
+VIEWS_PER_PHOTO = 2
+_recent_image = lru_cache(maxsize=2)(read_rgb)
+_recent_mask = lru_cache(maxsize=2)(read_mask)
 
 
 class TrainingViews(Dataset[Batch]):
@@ -117,7 +122,7 @@ class TrainingViews(Dataset[Batch]):
     def _mask(self, path: str | None, shape: tuple[int, int]) -> Mask:
         if path is None:
             return np.full(shape, IGNORE, np.uint8)
-        return read_mask(self.root / path)
+        return _recent_mask(self.root / path)
 
     def _centre(self, rng: Rng, record: Record, parts: Mask, soiling: Mask) -> tuple[float, float]:
         """Half of the views are centred on a scarce class, the others anywhere in the photo."""
@@ -137,17 +142,18 @@ class TrainingViews(Dataset[Batch]):
 
     def __getitem__(self, index: int) -> Batch:
         cv2.setNumThreads(0)
-        rng = np.random.default_rng((self.seed, index))
-        chosen = int(rng.choice(len(self.sources), p=self.share))
+        draw = np.random.default_rng((self.seed, index // VIEWS_PER_PHOTO))
+        chosen = int(draw.choice(len(self.sources), p=self.share))
         source, pool = self.sources[chosen], self.records[chosen]
-        record = pool[int(rng.integers(len(pool)))]
+        record = pool[int(draw.integers(len(pool)))]
+        rng = np.random.default_rng((self.seed, index, 1))
         shape = (record.height, record.width)
         parts, soiling = self._mask(record.parts, shape), self._mask(record.soiling, shape)
         zoom = float(np.exp(rng.uniform(np.log(source.zoom[0]), np.log(source.zoom[1]))))
         matrix = _matrix(rng, self._centre(rng, record, parts, soiling), zoom, self.size)
         # Decoding a JPEG at half or quarter size is cheaper and also avoids aliasing in small views.
         reduce = 4 if zoom <= 0.25 else 2 if zoom <= 0.5 else 1
-        image = read_rgb(self.root / record.image, _REDUCED[reduce])
+        image = _recent_image(self.root / record.image, _REDUCED[reduce])
         scaled = matrix @ np.diag([record.width / image.shape[1], record.height / image.shape[0], 1.0])
         output = (self.size, self.size)
         view = np.asarray(cv2.warpPerspective(image, scaled, output, flags=cv2.INTER_LINEAR), np.uint8)
