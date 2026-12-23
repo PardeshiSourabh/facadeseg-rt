@@ -7,6 +7,10 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    ignore:
+      # NumPy 2.5 needs Python 3.12, and this project still supports 3.11.
+      - dependency-name: numpy
+        versions: [">=2.5"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

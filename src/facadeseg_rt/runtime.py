@@ -6,6 +6,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 from typing import Any, Literal
 
 import cv2
@@ -120,6 +121,7 @@ class Engine:
         if stored is None:
             raise WeightsError(f"{weights} is not a facadeseg-rt model")
         self.info = ModelInfo.from_json(stored)
+        self._one_at_a_time = Lock()
         self.device = "cuda" if self.session.get_providers()[0].startswith("CUDA") else "cpu"
         if device == "cuda" and self.device != "cuda":
             raise ResourceError("CUDA was requested but ONNX Runtime could not start it. Check the driver.")
@@ -128,7 +130,11 @@ class Engine:
         """Segment an image whose sides are already multiples of 32."""
         batch = image.transpose(2, 0, 1)[None].astype(np.float32)
         try:
-            part, confidence, soiling = self.session.run(["part", "confidence", "soiling"], {"image": batch})
+            # On CUDA, overlapping calls into one session return corrupted maps without any error.
+            with self._one_at_a_time:
+                part, confidence, soiling = self.session.run(
+                    ["part", "confidence", "soiling"], {"image": batch}
+                )
         except Exception as error:
             if "memory" in str(error).lower():
                 raise ResourceError("Out of memory. Try a smaller --side or --device cpu.") from error

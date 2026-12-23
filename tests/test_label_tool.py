@@ -14,6 +14,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1] / "tools" / "label_soiling"))
 import server as tool
 
+from facadeseg_rt.data.manifest import read_manifest
+
 
 @pytest.fixture
 def address(make_dataset: Callable[..., Path]) -> Iterator[tuple[int, Path]]:
@@ -61,3 +63,35 @@ def test_other_websites_and_unknown_files_are_refused(address: tuple[int, Path])
     assert send(port, "GET", "/items", Origin="https://example.org")[0] == 403
     assert send(port, "GET", "/items", Host="example.org")[0] == 403
     assert send(port, "GET", "/image/../../secret")[0] == 404
+
+
+def test_finished_masks_become_a_test_set(
+    address: tuple[int, Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import collect
+
+    port, root = address
+    items = json.loads(send(port, "GET", "/items")[1])
+    drawn = np.zeros((128, 128), np.uint8)
+    drawn[60:100] = 1
+    for item in items:
+        send(port, "POST", f"/mask/{item['key']}", zlib.compress(drawn.tobytes()))
+    monkeypatch.setattr(sys, "argv", ["collect.py", "--data", str(root)])
+    collect.main()
+    records = read_manifest(root / "manifests/hand.jsonl")
+    assert len(records) == len([i for i in items if i["stage"] != "repeat"])
+    assert all(r.parts and r.soiling and (root / r.soiling).exists() for r in records)
+    assert {r.split for r in records} == {"val"}  # the drawn dataset has no test photos
+
+
+def test_agreement_leaves_out_unsure_pixels_and_other_parts() -> None:
+    import collect
+
+    from facadeseg_rt.taxonomy import ASSESSED_PARTS, Part
+
+    first, second = np.zeros((10, 10), np.uint8), np.zeros((10, 10), np.uint8)
+    parts = np.full((10, 10), Part.WALL, np.uint8)
+    first[:4], second[2:6] = 1, 1
+    assert collect.agreement(first, second, parts, ASSESSED_PARTS).tolist() == [20, 60]
+    second[5], parts[0] = 255, Part.WINDOW
+    assert collect.agreement(first, second, parts, ASSESSED_PARTS).tolist() == [20, 40]

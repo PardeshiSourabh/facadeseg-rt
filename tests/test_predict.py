@@ -1,4 +1,7 @@
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -80,3 +83,24 @@ def test_offline_without_a_cached_model_explains_what_to_do(
     monkeypatch.setenv("FACADESEG_RT_CACHE", str(tmp_path))
     with pytest.raises(WeightsError, match="--offline"):
         default_weights(offline=True)
+
+
+def test_threads_never_overlap_inside_one_session(tiny_model: Path) -> None:
+    engine = Engine(tiny_model, device="cpu")
+    session, inside, most = engine.session, 0, 0
+
+    class Watched:
+        def run(self, *args: Any) -> Any:
+            nonlocal inside, most
+            inside += 1
+            most = max(most, inside)
+            time.sleep(0.01)
+            try:
+                return session.run(*args)
+            finally:
+                inside -= 1
+
+    engine.session = Watched()
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(engine.infer, [np.zeros((64, 64, 3), np.uint8)] * 8))
+    assert most == 1
