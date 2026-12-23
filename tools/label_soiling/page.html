@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Soiling labels</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#14171a; --panel:#1d2226; --line:#343b41; --text:#e6e9eb; --muted:#9aa4ac; --soiled:#d63031; --unsure:#f0b429; --focus:#6cb2ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:grid; grid-template-columns:minmax(0,1fr) 264px; background:var(--bg); color:var(--text); font:13px/1.45 system-ui,sans-serif; }
+  #stage { position:relative; overflow:hidden; cursor:none; touch-action:none; }
+  #stage.pan { cursor:grab; }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #world > * { position:absolute; left:0; top:0; }
+  #cursor { position:absolute; border:1.5px solid #fff; box-shadow:0 0 0 1px #000; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); }
+  aside { background:var(--panel); border-left:1px solid var(--line); padding:12px; overflow:auto; display:flex; flex-direction:column; gap:14px; }
+  h1 { font-size:14px; margin:0; } h2 { font-size:12px; margin:0 0 6px; color:var(--muted); font-weight:600; }
+  .row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; } .two { grid-template-columns:1fr 1fr; }
+  button { background:#272d32; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:7px 6px; font:inherit; cursor:pointer; }
+  button:hover { border-color:#5b666f; } button:focus-visible { outline:2px solid var(--focus); outline-offset:1px; }
+  button[aria-pressed=true] { background:#3a434a; border-color:#dfe4e8; }
+  button.main { background:#e6e9eb; color:#14171a; font-weight:600; }
+  .key { display:inline-block; width:9px; height:9px; margin-right:5px; border-radius:2px; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:0; } dt { color:var(--muted); } dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; } td { padding:2px 0; } td:last-child { text-align:right; color:var(--muted); }
+  #list { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; } #list button { height:18px; padding:0; }
+  #list .done { background:#5d8f6b; } #list .now { outline:2px solid #fff; }
+  #state { color:var(--muted); min-height:1.4em; } #state.bad { color:#ff8b8b; font-weight:600; }
+  input[type=range] { width:100%; }
+</style>
+<div id="stage"><div id="world"><img id="photo" alt=""><canvas id="dim"></canvas><canvas id="paint"></canvas></div><div id="cursor"></div></div>
+<aside>
+  <div><h1 id="title">Loading</h1><div id="state" role="status"></div></div>
+  <div><h2>Paint</h2><div class="row">
+    <button id="v1"><span class="key" style="background:var(--soiled)"></span>Soiled</button>
+    <button id="v2"><span class="key" style="background:var(--unsure)"></span>Unsure</button>
+    <button id="v0">Erase</button></div>
+    <div class="row two" style="margin-top:6px"><button id="brush">Brush</button><button id="lasso">Lasso</button></div>
+    <label for="size" style="display:block;margin-top:8px">Brush size <span id="sizeText"></span></label><input id="size" type="range" min="4" max="240" value="36"></div>
+  <div><h2>View</h2><div class="row"><button id="fit">Fit</button><button id="hide">Labels</button><button id="dimmer">Dimming</button></div></div>
+  <div class="row two"><button id="undo">Undo</button><button id="back">Previous</button></div>
+  <button id="done" class="main">Done, next photo</button>
+  <dl><dt>Pilot</dt><dd id="nPilot"></dd><dt>Repeat</dt><dd id="nRepeat"></dd><dt>Test</dt><dd id="nTest"></dd><dt>Time on this photo</dt><dd id="time"></dd><dt>Average per photo</dt><dd id="mean"></dd></dl>
+  <div><h2>Photos in this stage</h2><div id="list"></div></div>
+  <div><h2>Keys</h2><table>
+    <tr><td>Soiled, unsure, erase</td><td>1 2 3</td></tr><tr><td>Brush, lasso</td><td>B L</td></tr><tr><td>Brush size</td><td>[ ]</td></tr>
+    <tr><td>Zoom</td><td>wheel</td></tr><tr><td>Move</td><td>space or right drag</td></tr><tr><td>Fit photo</td><td>F</td></tr>
+    <tr><td>Hide labels, dimming</td><td>H D</td></tr><tr><td>Undo</td><td>Ctrl Z</td></tr><tr><td>Done</td><td>Enter</td></tr></table></div>
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+const COLOURS = { 1:[214,48,49], 2:[240,180,41] };
+const stage = $('stage'), world = $('world'), photo = $('photo'), paint = $('paint'), dim = $('dim'), cursor = $('cursor');
+const ink = paint.getContext('2d', { willReadFrequently:true });
+let items = [], at = 0, value = 1, tool = 'brush', view = { x:0, y:0, k:1 }, space = false, action = null, undo = [];
+let seconds = 0, lastInput = 0, dirty = false, saving = Promise.resolve(), ready = false, pointer = { x:0, y:0 };
+
+const state = (text, bad=false) => { $('state').textContent = text; $('state').className = bad ? 'bad' : ''; };
+const minutes = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const place = () => { world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; drawCursor(); };
+const toImage = e => { const r = stage.getBoundingClientRect(); return { x:(e.clientX-r.left-view.x)/view.k, y:(e.clientY-r.top-view.y)/view.k }; };
+
+function drawCursor() {
+  const size = tool === 'brush' ? Math.max(4, $('size').value * view.k) : 8;
+  Object.assign(cursor.style, { width:size+'px', height:size+'px', left:pointer.x+'px', top:pointer.y+'px', borderColor:value===1?'#ff6b6b':value===2?'#ffd166':'#fff', display:space?'none':'block' });
+}
+function fit() {
+  const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(w/paint.width, h/paint.height) * .98;
+  view = { k, x:(w-paint.width*k)/2, y:(h-paint.height*k)/2 }; place();
+}
+function press() {
+  for (const v of [0,1,2]) $('v'+v).setAttribute('aria-pressed', value===v);
+  $('brush').setAttribute('aria-pressed', tool==='brush'); $('lasso').setAttribute('aria-pressed', tool==='lasso');
+  $('hide').setAttribute('aria-pressed', paint.style.visibility!=='hidden'); $('dimmer').setAttribute('aria-pressed', dim.style.visibility!=='hidden');
+  $('sizeText').textContent = $('size').value + ' px'; drawCursor();
+}
+function counts() {
+  const of = s => items.filter(i => i.stage===s), n = s => `${of(s).filter(i=>i.done).length} of ${of(s).length}`;
+  $('nPilot').textContent = n('pilot'); $('nRepeat').textContent = n('repeat'); $('nTest').textContent = n('test');
+  const done = items.filter(i=>i.done); $('mean').textContent = done.length ? minutes(done.reduce((a,i)=>a+i.seconds,0)/done.length) : '';
+  const list = $('list'); list.replaceChildren(...of(items[at].stage).map(i => { const b = document.createElement('button'), k = items.indexOf(i);
+    b.className = (i.done?'done ':'') + (k===at?'now':''); b.title = i.stage==='repeat' ? `Repeat ${k}` : i.key; b.setAttribute('aria-label', b.title); b.onclick = () => go(k); return b; }));
+}
+async function image(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url+' '+r.status);
+  const blob = await r.blob(); return blob.size ? createImageBitmap(blob, { colorSpaceConversion:'none', premultiplyAlpha:'none' }) : null;
+}
+async function load() {
+  ready = false; const item = items[at]; undo = []; seconds = item.seconds; dirty = false; state('Loading');
+  $('title').textContent = `${item.stage[0].toUpperCase()+item.stage.slice(1)} ${items.filter(i=>i.stage===item.stage).indexOf(item)+1} of ${items.filter(i=>i.stage===item.stage).length}`;
+  const [parts, mask] = await Promise.all([image('/parts/'+item.key), image('/mask/'+item.key)]);
+  await new Promise((ok, no) => { photo.onload = ok; photo.onerror = no; photo.src = '/image/'+item.key; });
+  for (const c of [paint, dim]) { c.width = item.width; c.height = item.height; }
+  const d = dim.getContext('2d', { willReadFrequently:true }); d.drawImage(parts,0,0); const p = d.getImageData(0,0,item.width,item.height);
+  for (let i=0;i<p.data.length;i+=4) { const c = p.data[i], out = c===0||c===4||c===255; p.data[i]=p.data[i+1]=p.data[i+2]=10; p.data[i+3]=out?165:0; }
+  d.putImageData(p,0,0); ink.clearRect(0,0,item.width,item.height);
+  if (mask) { ink.drawImage(mask,0,0); const m = ink.getImageData(0,0,item.width,item.height);
+    for (let i=0;i<m.data.length;i+=4) { const c = COLOURS[m.data[i]===1?1:m.data[i]===255?2:0]; if (c) { m.data[i]=c[0]; m.data[i+1]=c[1]; m.data[i+2]=c[2]; m.data[i+3]=255; } else m.data[i+3]=0; }
+    ink.putImageData(m,0,0); }
+  paint.style.opacity = .5; fit(); counts(); press(); state(item.done?'Saved as done':''); ready = true;
+}
+function values() {
+  const { width:w, height:h } = paint, d = ink.getImageData(0,0,w,h).data, out = new Uint8Array(w*h);
+  for (let i=0,j=0;i<out.length;i++,j+=4) if (d[j+3]>127) out[i] = d[j+1]>114 ? 255 : 1;
+  return out;
+}
+function save(done) {
+  const item = items[at], body = values(), spent = seconds; item.seconds = spent; if (done!==undefined) item.done = done; dirty = false; state('Saving');
+  saving = saving.then(async () => {
+    const zipped = await new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+    const r = await fetch('/mask/'+item.key, { method:'POST', body:zipped, headers:{ 'X-Seconds':String(Math.round(spent)), 'X-Done':item.done?'1':'0' } });
+    if (!r.ok) throw new Error(await r.text()); state('Saved');
+  }).catch(e => { state('Not saved. Is the server still running? '+e.message, true); dirty = true; });
+  return saving;
+}
+async function go(k) { if (!ready || k<0 || k>=items.length) return; if (dirty) await save(); at = k; await load(); }
+async function finish() { if (!ready) return; await save(true); const next = items.findIndex((i,k)=>k>at&&!i.done); if (next<0) { counts(); state('All photos are done'); } else { at = next; await load(); } }
+
+function mark(p) {
+  ink.globalCompositeOperation = value===0 ? 'destination-out' : 'source-over';
+  const c = COLOURS[value] ?? [0,0,0]; ink.fillStyle = ink.strokeStyle = `rgb(${c})`; ink.lineCap = ink.lineJoin = 'round'; ink.lineWidth = +$('size').value;
+  const from = action.points.at(-2) ?? p; ink.beginPath(); ink.moveTo(from.x,from.y); ink.lineTo(p.x+.01,p.y); ink.stroke();
+}
+function snapshot() { undo.push(ink.getImageData(0,0,paint.width,paint.height)); if (undo.length>12) undo.shift(); }
+stage.addEventListener('contextmenu', e => e.preventDefault());
+stage.addEventListener('pointerdown', e => {
+  if (!ready) return; stage.setPointerCapture(e.pointerId); const p = toImage(e);
+  if (space || e.button!==0) { action = { pan:true, x:e.clientX-view.x, y:e.clientY-view.y }; return; }
+  snapshot(); action = { points:[p] }; if (tool==='brush') mark(p);
+});
+stage.addEventListener('pointermove', e => {
+  const r = stage.getBoundingClientRect(); pointer = { x:e.clientX-r.left, y:e.clientY-r.top }; lastInput = Date.now(); drawCursor();
+  if (!action) return; if (action.pan) { view.x = e.clientX-action.x; view.y = e.clientY-action.y; place(); return; }
+  for (const q of e.getCoalescedEvents?.() ?? [e]) { const p = toImage(q); action.points.push(p); if (tool==='brush') mark(p); else outline(); }
+});
+function outline() {
+  const s = undo.at(-1), a = action.points; ink.putImageData(s,0,0); ink.globalCompositeOperation = 'source-over'; ink.strokeStyle = '#fff'; ink.lineWidth = 2/view.k;
+  ink.beginPath(); a.forEach((p,i)=>i?ink.lineTo(p.x,p.y):ink.moveTo(p.x,p.y)); ink.stroke();
+}
+stage.addEventListener('pointerup', () => {
+  if (!action) return; const was = action; action = null; if (was.pan) return;
+  if (tool==='lasso') { ink.putImageData(undo.at(-1),0,0); ink.globalCompositeOperation = value===0?'destination-out':'source-over'; ink.fillStyle = `rgb(${COLOURS[value]??[0,0,0]})`;
+    ink.beginPath(); was.points.forEach((p,i)=>i?ink.lineTo(p.x,p.y):ink.moveTo(p.x,p.y)); ink.closePath(); ink.fill(); }
+  save();
+});
+stage.addEventListener('wheel', e => { e.preventDefault(); lastInput = Date.now(); const r = stage.getBoundingClientRect(), x = e.clientX-r.left, y = e.clientY-r.top, k = Math.min(12, Math.max(.05, view.k*Math.exp(-e.deltaY*.0015)));
+  view = { k, x:x-(x-view.x)*k/view.k, y:y-(y-view.y)*k/view.k }; place(); }, { passive:false });
+const flip = c => { c.style.visibility = c.style.visibility==='hidden' ? 'visible' : 'hidden'; press(); };
+const back = () => { if (undo.length) { ink.putImageData(undo.pop(),0,0); save(); } };
+const set = (v,t) => { if (v!==undefined) value = v; if (t) tool = t; press(); };
+const KEYS = { '1':()=>set(1), '2':()=>set(2), '3':()=>set(0), b:()=>set(undefined,'brush'), l:()=>set(undefined,'lasso'), f:fit, h:()=>flip(paint), d:()=>flip(dim), enter:finish,
+  '[':()=>{ $('size').value = $('size').value/1.25; press(); }, ']':()=>{ $('size').value = Math.max(+$('size').value+1, $('size').value*1.25); press(); } };
+addEventListener('keydown', e => {
+  lastInput = Date.now(); if (e.key===' ') { space = true; stage.classList.add('pan'); drawCursor(); e.preventDefault(); return; }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z') { e.preventDefault(); back(); return; } if (e.ctrlKey||e.metaKey||e.altKey) return;
+  const f = KEYS[e.key.toLowerCase()]; if (f) { e.preventDefault(); if (ready) f(); }
+});
+addEventListener('keyup', e => { if (e.key===' ') { space = false; stage.classList.remove('pan'); drawCursor(); } });
+$('v1').onclick=()=>set(1); $('v2').onclick=()=>set(2); $('v0').onclick=()=>set(0); $('brush').onclick=()=>set(undefined,'brush'); $('lasso').onclick=()=>set(undefined,'lasso');
+$('fit').onclick=fit; $('hide').onclick=()=>flip(paint); $('dimmer').onclick=()=>flip(dim); $('undo').onclick=back; $('back').onclick=()=>go(at-1); $('done').onclick=finish; $('size').oninput=press;
+for (const b of document.querySelectorAll('aside button')) b.addEventListener('click', () => b.blur());
+setInterval(() => { if (ready && document.visibilityState==='visible' && Date.now()-lastInput<20000) seconds++; $('time').textContent = minutes(seconds); }, 1000);
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+fetch('/items').then(r=>r.json()).then(list => { items = list; at = Math.max(0, items.findIndex(i=>!i.done)); return load(); }).catch(e => state('Could not load: '+e.message, true));
+</script>
+</html>

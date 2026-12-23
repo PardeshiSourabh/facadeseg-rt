@@ -1,0 +1,63 @@
+import http.client
+import json
+import sys
+import threading
+import zlib
+from collections.abc import Callable, Iterator
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "tools" / "label_soiling"))
+import server as tool
+
+
+@pytest.fixture
+def address(make_dataset: Callable[..., Path]) -> Iterator[tuple[int, Path]]:
+    root = make_dataset("hznu", soiling=False)
+
+    class Handler(tool.Handler):
+        store = tool.Store(root)
+        page = Path(tool.__file__).with_name("page.html")
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server.server_address[1], root
+    server.shutdown()
+
+
+def send(port: int, method: str, path: str, body: bytes = b"", **headers: str) -> tuple[int, bytes]:
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    named = {k.replace("_", "-"): v for k, v in headers.items()}
+    connection.request(method, path, body, {"X-Seconds": "3", "X-Done": "1", **named})
+    reply = connection.getresponse()
+    return reply.status, reply.read()
+
+
+def test_a_saved_mask_is_what_was_drawn(address: tuple[int, Path]) -> None:
+    port, root = address
+    key = json.loads(send(port, "GET", "/items")[1])[0]["key"]
+    drawn = np.zeros((128, 128), np.uint8)
+    drawn[10:20, 30:50], drawn[60:70] = 1, 255
+    assert send(port, "POST", f"/mask/{key}", zlib.compress(drawn.tobytes()))[0] == 200
+    stage, _, name = key.partition("-")
+    stored = cv2.imread(str(root / "labels/soiling" / stage / f"{name}.png"), cv2.IMREAD_UNCHANGED)
+    assert np.array_equal(stored, drawn)
+    assert json.loads(send(port, "GET", "/items")[1])[0]["done"] is True
+
+
+def test_bad_values_are_refused(address: tuple[int, Path]) -> None:
+    port, _ = address
+    key = json.loads(send(port, "GET", "/items")[1])[0]["key"]
+    assert send(port, "POST", f"/mask/{key}", zlib.compress(bytes([7]) * 128 * 128))[0] == 400
+    assert send(port, "POST", f"/mask/{key}", b"junk")[0] == 400
+
+
+def test_other_websites_and_unknown_files_are_refused(address: tuple[int, Path]) -> None:
+    port, _ = address
+    assert send(port, "GET", "/items", Origin="https://example.org")[0] == 403
+    assert send(port, "GET", "/items", Host="example.org")[0] == 403
+    assert send(port, "GET", "/image/../../secret")[0] == 404
