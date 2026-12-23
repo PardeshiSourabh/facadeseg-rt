@@ -24,6 +24,9 @@ updates:
         versions: [">=6.1"]
       - dependency-name: eslint
         versions: [">=10"]
+      # The types follow the Node version that builds the site.
+      - dependency-name: "@types/node"
+        versions: [">=23"]
   - package-ecosystem: docker
     directory: /
     schedule:
