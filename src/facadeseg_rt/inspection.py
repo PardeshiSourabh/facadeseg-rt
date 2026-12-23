@@ -18,7 +18,7 @@ from .errors import InputError
 from .images import Rgb, write_raw, write_rgb
 from .mapping import FacadeMap, View, build_map
 from .predict import FacadeSegmenter, open_image
-from .report import SCHEMA_VERSION, Region, States, overlay, regions, states, summarise
+from .report import SCHEMA_VERSION, Region, States, about, overlay, regions, states, summarise
 from .taxonomy import IGNORE, Soiling
 from .video import VIDEO_SUFFIXES, VideoReader
 
@@ -71,13 +71,34 @@ def state_mask(found: States) -> NDArray[np.uint8]:
 
 
 def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 0.5) -> dict[str, Any]:
-    """Inspect a photo, a folder of overlapping photos or a video, and write the plan to ``out``."""
+    """Inspect a photo, a folder of overlapping photos or a video, and write the plan to ``out``.
+
+    Memory use depends on the size of the facade, not on the length of the video.
+    """
     if not source.exists():
         raise InputError(f"File not found: {source}")
-    facade = build_map(_views(segmenter, source, every))
+    info = segmenter.info
+    views: list[dict[str, Any]] = []
+
+    def recorded() -> Iterator[View]:
+        for number, view in enumerate(_views(segmenter, source, every), 1):
+            shares = summarise(view.maps, states(view.maps, info))
+            image = f"views/{number:04}.jpg"
+            write_rgb(out / image, overlay(view.image, view.maps, info), 80)
+            views.append(
+                {
+                    "name": view.name,
+                    "seconds": view.seconds,
+                    "image": image,
+                    "soiled_share": shares.soiled_share,
+                    "unsure_share": shares.unsure_share,
+                }
+            )
+            yield view
+
+    facade = build_map(recorded())
     if facade.skipped:
         log.warning("%d views did not overlap the rest and are not on the map", len(facade.skipped))
-    info = segmenter.info
     found = states(facade.maps, info)
     ranked = regions(facade.maps, found)
     height, width = facade.maps.part.shape
@@ -86,10 +107,10 @@ def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 
         "source": source.name,
         "width": width,
         "height": height,
-        "model": {"version": info.version, "track": info.track, "licence": info.licence},
+        **about(info),
         "summary": asdict(summarise(facade.maps, found)),
         "regions": [{**asdict(r), "best_view": _best_view(r, facade)} for r in ranked],
-        "views": {"placed": facade.placed, "skipped": facade.skipped, "outlines": facade.outlines},
+        "views": [{**v, "outline": facade.outlines.get(v["name"])} for v in views],
     }
     write_rgb(out / "map.jpg", facade.image)
     write_rgb(out / "map_overlay.jpg", number_regions(overlay(facade.image, facade.maps, info), ranked[:20]))

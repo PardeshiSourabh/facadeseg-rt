@@ -89,7 +89,9 @@ def test_inspect_video(clip: Path, tiny_model: Path, tmp_path: Path) -> None:
     assert main(args) == 0
     plan = json.loads((out / "inspection.json").read_text())
     validate(plan, SCHEMA)
-    assert len(plan["views"]["placed"]) >= 3
+    assert sum(v["outline"] is not None for v in plan["views"]) >= 3
+    assert [v["seconds"] for v in plan["views"]] == sorted(v["seconds"] for v in plan["views"])
+    assert all((out / v["image"]).exists() for v in plan["views"])
     assert plan["width"] > 256
     assert (out / "cleaning_list.csv").read_text().startswith("rank,part,share_of_facade")
 

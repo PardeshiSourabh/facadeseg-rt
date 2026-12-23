@@ -61,8 +61,16 @@
         "clean_below",
         "min_confidence"
       ],
-      "additionalProperties": {
-        "$ref": "#/$defs/share"
+      "properties": {
+        "soiled_above": {
+          "$ref": "#/$defs/share"
+        },
+        "clean_below": {
+          "$ref": "#/$defs/share"
+        },
+        "min_confidence": {
+          "$ref": "#/$defs/share"
+        }
       }
     },
     "summary": {
@@ -127,37 +135,80 @@
     },
     "timeline": {
       "type": "array",
+      "description": "The summary once per second of video.",
       "items": {
         "type": "object",
         "required": [
           "seconds",
           "soiled_share",
           "unsure_share"
-        ]
+        ],
+        "properties": {
+          "seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "soiled_share": {
+            "$ref": "#/$defs/share"
+          },
+          "unsure_share": {
+            "$ref": "#/$defs/share"
+          }
+        }
       }
     },
     "views": {
-      "type": "object",
-      "required": [
-        "placed",
-        "skipped",
-        "outlines"
-      ],
-      "properties": {
-        "placed": {
-          "type": "array",
-          "items": {
+      "type": "array",
+      "description": "Every photo or sampled video frame, in the order it was seen.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "seconds",
+          "image",
+          "soiled_share",
+          "unsure_share",
+          "outline"
+        ],
+        "properties": {
+          "name": {
             "type": "string"
+          },
+          "seconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Time in the video. Null for photos."
+          },
+          "image": {
+            "type": "string",
+            "description": "Path of the marked-up view, relative to the report."
+          },
+          "soiled_share": {
+            "$ref": "#/$defs/share"
+          },
+          "unsure_share": {
+            "$ref": "#/$defs/share"
+          },
+          "outline": {
+            "description": "Corners of the view on the map as [x, y]. Null when it did not overlap the rest.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            }
           }
-        },
-        "skipped": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "outlines": {
-          "type": "object"
         }
       }
     }
@@ -197,7 +248,8 @@
             "type": "integer"
           },
           "minItems": 4,
-          "maxItems": 4
+          "maxItems": 4,
+          "description": "Left, top, width and height in image pixels."
         },
         "area_px": {
           "type": "integer",

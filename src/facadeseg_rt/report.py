@@ -111,6 +111,18 @@ def regions(output: Prediction, found: States, limit: int = 200) -> list[Region]
     ]
 
 
+def about(info: ModelInfo) -> dict[str, Any]:
+    """The part of every report that says which model made it and how it decided."""
+    return {
+        "model": {"version": info.version, "track": info.track, "licence": info.licence},
+        "thresholds": {
+            "soiled_above": info.soiled_above,
+            "clean_below": info.clean_below,
+            "min_confidence": info.min_confidence,
+        },
+    }
+
+
 def image_report(name: str, output: Prediction, info: ModelInfo) -> dict[str, Any]:
     found = states(output, info)
     height, width = output.part.shape
@@ -119,12 +131,7 @@ def image_report(name: str, output: Prediction, info: ModelInfo) -> dict[str, An
         "source": name,
         "width": width,
         "height": height,
-        "model": {"version": info.version, "track": info.track, "licence": info.licence},
-        "thresholds": {
-            "soiled_above": info.soiled_above,
-            "clean_below": info.clean_below,
-            "min_confidence": info.min_confidence,
-        },
+        **about(info),
         "summary": asdict(summarise(output, found)),
         "regions": [asdict(r) for r in regions(output, found)],
     }

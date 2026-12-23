@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FacadeSeg-RT model facts 1.0",
+  "description": "Stored as JSON inside every exported ONNX file, in the metadata field `facadeseg_rt`.",
+  "type": "object",
+  "required": [
+    "version",
+    "track",
+    "licence",
+    "datasets",
+    "soiled_above",
+    "clean_below",
+    "min_confidence",
+    "side"
+  ],
+  "properties": {
+    "version": { "type": "string" },
+    "track": { "enum": ["releasable", "research"] },
+    "licence": { "type": "string", "description": "Terms of the weights, which follow from the training data." },
+    "datasets": { "type": "array", "items": { "type": "string" } },
+    "soiled_above": { "type": "number", "minimum": 0, "maximum": 1, "description": "From this score on, a surface counts as dirty." },
+    "clean_below": { "type": "number", "minimum": 0, "maximum": 1, "description": "Below this score a surface counts as clean. In between, a person should look." },
+    "min_confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "How sure the model must be of the surface before it claims dirt on it." },
+    "side": { "type": "integer", "minimum": 32, "description": "Long side in pixels at which the model works by default." }
+  }
+}

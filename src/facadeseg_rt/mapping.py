@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from functools import partial
 
 import cv2
 import numpy as np
@@ -11,10 +13,14 @@ from numpy.typing import NDArray
 
 from .images import Rgb
 from .runtime import Prediction
-from .taxonomy import Part
+from .taxonomy import FACADE_PARTS, Mask, Part
 
 Matrix = NDArray[np.float64]
-LARGEST_MAP = 60_000_000  # pixels
+LARGEST_MAP = 20_000_000  # pixels, which bounds the memory used at about 0.8 GB
+# What is summed for every map pixel: colour, dirt score, weight, then one vote per class.
+COLOUR, DIRT, WEIGHT, VOTES = slice(0, 3), 3, 4, slice(5, 5 + len(Part))
+UNSEEN = 235  # light grey where no view reached
+ROOM = 256  # spare pixels added on a side that has to grow, so that it does not grow for every view
 
 
 @dataclass(slots=True)
@@ -29,12 +35,12 @@ class View:
 
 @dataclass(slots=True)
 class FacadeMap:
+    """``outlines`` holds the four corners of every view that was placed, in map pixels."""
+
     image: Rgb
     maps: Prediction
-    covered: NDArray[np.bool_]
-    placed: list[str]
     outlines: dict[str, list[list[float]]]
-    skipped: list[str] = field(default_factory=list)
+    skipped: list[str]
 
 
 def _features(image: Rgb) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
@@ -66,76 +72,137 @@ def _corners(matrix: Matrix, width: int, height: int) -> NDArray[np.float64]:
     return np.asarray(cv2.perspectiveTransform(frame, matrix), np.float64).reshape(4, 2)
 
 
-def _plausible(corners: NDArray[np.float64], width: int, height: int) -> bool:
-    """Reject placements that are folded over or have grown or shrunk beyond reason."""
-    contour = corners.astype(np.float32)
-    ratio = cv2.contourArea(contour) / (width * height)
-    return bool(cv2.isContourConvex(contour)) and 0.15 < ratio < 6
+def _growth(matrix: Matrix, width: int, height: int) -> float:
+    """How many times larger the view becomes. Zero if the placement folds it over."""
+    contour = _corners(matrix, width, height).astype(np.float32)
+    return cv2.contourArea(contour) / (width * height) if cv2.isContourConvex(contour) else 0.0
+
+
+def _plausible(step: Matrix, whole: Matrix, width: int, height: int) -> bool:
+    """A drone may fly far away from the wall, but it does not jump there between two views."""
+    return 0.25 < _growth(step, width, height) < 4 and 0.02 < _growth(whole, width, height) < 50
+
+
+def _facade_area(part: Mask) -> tuple[slice, slice]:
+    """Rows and columns of the main building, so that streets and other roofs do not fill the map."""
+    facade = np.isin(part, FACADE_PARTS).astype(np.uint8)
+    count, _, stats, _ = cv2.connectedComponentsWithStats(facade, connectivity=8)
+    if count < 2:
+        return slice(0, part.shape[0]), slice(0, part.shape[1])
+    large = stats[1:][stats[1:, cv2.CC_STAT_AREA] >= 0.2 * stats[1:, cv2.CC_STAT_AREA].max()]
+    left, top = large[:, cv2.CC_STAT_LEFT], large[:, cv2.CC_STAT_TOP]
+    right, bottom = left + large[:, cv2.CC_STAT_WIDTH], top + large[:, cv2.CC_STAT_HEIGHT]
+    return slice(int(top.min()), int(bottom.max())), slice(int(left.min()), int(right.max()))
+
+
+class _Canvas:
+    """Weighted sums on an area that grows with the facade. Views are added and then forgotten."""
+
+    def __init__(self) -> None:
+        self.sums = np.zeros((0, 0, VOTES.stop), np.float32)
+        self.place: Matrix = np.eye(3)  # from pixels of the first view to canvas pixels
+
+    def _make_room(self, matrix: Matrix, width: int, height: int) -> tuple[slice, slice]:
+        while True:
+            rows, columns = self.sums.shape[:2]
+            corners = _corners(self.place @ matrix, width, height)
+            low, high = np.floor(corners.min(0)).astype(int), np.ceil(corners.max(0)).astype(int)
+            before = np.where(low < 0, ROOM - low, 0)
+            after = np.where(high > (columns, rows), high + ROOM - (columns, rows), 0)
+            size = before + after + (columns, rows)
+            if size.prod() <= LARGEST_MAP or not self.sums.size:
+                break
+            half = (max(1, columns // 2), max(1, rows // 2))
+            # OpenCV resizes at most four channels at once.
+            layers = np.moveaxis(self.sums, 2, 0)
+            self.sums = np.stack([cv2.resize(x, half, interpolation=cv2.INTER_AREA) for x in layers], 2)
+            self.place = np.diag([half[0] / columns, half[1] / rows, 1.0]) @ self.place
+        if before.any() or after.any():
+            grown = np.zeros((size[1], size[0], VOTES.stop), np.float32)
+            grown[before[1] : before[1] + rows, before[0] : before[0] + columns] = self.sums
+            self.sums = grown
+            self.place = _move(*before) @ self.place
+        return (
+            slice(low[1] + before[1], high[1] + before[1]),
+            slice(low[0] + before[0], high[0] + before[0]),
+        )
+
+    def add(self, view: View, matrix: Matrix) -> None:
+        height, width = view.image.shape[:2]
+        kept = _facade_area(view.maps.part)
+        matrix = matrix @ _move(kept[1].start, kept[0].start)
+        size = (kept[1].stop - kept[1].start, kept[0].stop - kept[0].start)
+        rows, columns = self._make_room(matrix, *size)
+        target = _move(-columns.start, -rows.start) @ self.place @ matrix
+        warp = partial(
+            cv2.warpPerspective, M=target, dsize=(columns.stop - columns.start, rows.stop - rows.start)
+        )
+        # The middle of a view is sharper than its edges, and a close view is sharper than a distant one.
+        down, across = (np.minimum(np.arange(1, n + 1), np.arange(n, 0, -1)) / n for n in (height, width))
+        detail = 1 / max(_growth(matrix, *size), 1e-3)
+        weight = warp((np.minimum.outer(down, across) * detail)[kept].astype(np.float32))
+        part = warp(view.maps.part[kept], flags=cv2.INTER_NEAREST)
+        sure = warp(view.maps.confidence[kept]) * weight
+        area = self.sums[rows, columns]
+        area[..., COLOUR] += warp(view.image[kept]) * weight[..., None]
+        area[..., DIRT] += warp(view.maps.soiling[kept]) * weight
+        area[..., WEIGHT] += weight
+        for value in Part:
+            area[..., VOTES.start + value] += np.where(part == value, sure, 0)
+
+    def finish(self) -> tuple[Rgb, Prediction]:
+        """Crop to what was seen and turn the sums into averages."""
+        seen = self.sums[..., WEIGHT] > 0
+        rows, columns = np.flatnonzero(seen.any(1)), np.flatnonzero(seen.any(0))
+        crop = np.s_[rows[0] : rows[-1] + 1, columns[0] : columns[-1] + 1]
+        self.place = _move(-columns[0], -rows[0]) @ self.place
+        sums, covered = self.sums[crop], seen[crop]
+        weight = np.where(covered, sums[..., WEIGHT], 1)
+        votes = sums[..., VOTES]
+        maps = Prediction(
+            part=np.where(covered, votes.argmax(-1), Part.BACKGROUND).astype(np.uint8),
+            confidence=np.asarray(votes.max(-1) / weight, np.float32),
+            soiling=np.asarray(sums[..., DIRT] / weight, np.float32),
+        )
+        image = np.asarray(sums[..., COLOUR] / weight[..., None], np.uint8)
+        image[~covered] = UNSEEN
+        return image, maps
+
+
+def _move(x: float, y: float) -> Matrix:
+    return np.array([[1, 0, x], [0, 1, y], [0, 0, 1]], np.float64)
 
 
 def build_map(views: Iterable[View]) -> FacadeMap:
-    """Place every view that overlaps an earlier one. Views that fit nowhere are listed as skipped."""
-    placed: list[tuple[View, Matrix, tuple[NDArray[np.float32], ...]]] = []
+    """Place every view that overlaps one of the last few. Views that fit nowhere are listed as skipped."""
+    canvas = _Canvas()
+    recent: deque[tuple[Matrix, tuple[NDArray[np.float32], ...]]] = deque(maxlen=6)
+    placed: dict[str, tuple[Matrix, int, int]] = {}
     skipped = []
     for view in views:
         features = _features(view.image)
         height, width = view.image.shape[:2]
-        if not placed:
-            placed.append((view, np.eye(3), features))
-            continue
-        for _, base, known in reversed(placed[-6:]):
+        matrix = None if placed else np.eye(3)
+        for base, known in reversed(recent):
             step = _align(features, known)
             if step is None:
                 continue
-            matrix = base @ step
-            matrix /= matrix[2, 2]
-            if _plausible(_corners(matrix, width, height), width, height):
-                placed.append((view, matrix, features))
+            candidate = base @ step
+            candidate /= candidate[2, 2]
+            if _plausible(step, candidate, width, height):
+                matrix = candidate
                 break
-        else:
+        if matrix is None:
             skipped.append(view.name)
+            continue
+        canvas.add(view, matrix)
+        recent.append((matrix, features))
+        placed[view.name] = (matrix, width, height)
     if not placed:
         raise ValueError("no views were given")
-    return _compose([(view, matrix) for view, matrix, _ in placed], skipped)
-
-
-def _compose(placed: list[tuple[View, Matrix]], skipped: list[str]) -> FacadeMap:
-    corners = {v.name: _corners(m, v.image.shape[1], v.image.shape[0]) for v, m in placed}
-    everything = np.concatenate(list(corners.values()))
-    low, high = everything.min(0), everything.max(0)
-    width, height = (int(v) for v in np.ceil(high - low))
-    scale = min(1.0, float(np.sqrt(LARGEST_MAP / max(width * height, 1))))
-    width, height = max(1, int(width * scale)), max(1, int(height * scale))
-    shift = np.diag([scale, scale, 1.0]) @ np.array([[1, 0, -low[0]], [0, 1, -low[1]], [0, 0, 1.0]])
-    colour = np.zeros((height, width, 3), np.float32)
-    dirt, total = np.zeros((height, width), np.float32), np.zeros((height, width), np.float32)
-    votes = np.zeros((len(Part), height, width), np.float32)
-    size = (width, height)
-    for view, matrix in placed:
-        target = shift @ matrix
-        h, w = view.image.shape[:2]
-        # The middle of a view is sharper and seen more squarely than its edges.
-        ramp = np.minimum.outer(np.minimum(np.arange(1, h + 1), np.arange(h, 0, -1)) / h, np.ones(w))
-        ramp = np.minimum(ramp, np.minimum(np.arange(1, w + 1), np.arange(w, 0, -1)) / w).astype(np.float32)
-        weight = cv2.warpPerspective(ramp, target, size, flags=cv2.INTER_LINEAR)
-        seen = weight > 0
-        colour += cv2.warpPerspective(view.image, target, size, flags=cv2.INTER_LINEAR) * weight[..., None]
-        dirt += cv2.warpPerspective(view.maps.soiling, target, size, flags=cv2.INTER_LINEAR) * weight
-        sure = cv2.warpPerspective(view.maps.confidence, target, size, flags=cv2.INTER_LINEAR) * weight
-        part = cv2.warpPerspective(view.maps.part, target, size, flags=cv2.INTER_NEAREST)
-        for value in Part:
-            votes[value] += np.where(seen & (part == value), sure, 0)
-        total += weight
-    covered = total > 0
-    safe = np.where(covered, total, 1)
-    maps = Prediction(
-        part=np.where(covered, votes.argmax(0), Part.BACKGROUND).astype(np.uint8),
-        confidence=np.asarray(votes.max(0) / safe, np.float32),
-        soiling=np.asarray(dirt / safe, np.float32),
-    )
+    image, maps = canvas.finish()
     outlines = {
-        name: np.round(cv2.perspectiveTransform(c[:, None], shift).reshape(4, 2), 1).tolist()
-        for name, c in corners.items()
+        name: np.round(_corners(canvas.place @ matrix, width, height), 1).tolist()
+        for name, (matrix, width, height) in placed.items()
     }
-    image = np.asarray(colour / safe[..., None], np.uint8)
-    return FacadeMap(image, maps, covered, [v.name for v, _ in placed], outlines, skipped)
+    return FacadeMap(image, maps, outlines, skipped)

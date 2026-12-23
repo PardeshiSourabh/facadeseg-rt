@@ -53,7 +53,7 @@ def _segmenter(args: argparse.Namespace) -> Any:
 def _predict_video(segmenter: Any, path: Path, args: argparse.Namespace) -> dict[str, Any]:
     from dataclasses import asdict
 
-    from .report import SCHEMA_VERSION, overlay, states, summarise
+    from .report import SCHEMA_VERSION, about, overlay, states, summarise
     from .smoothing import Smoother
     from .video import VideoReader, VideoWriter
 
@@ -75,13 +75,12 @@ def _predict_video(segmenter: Any, path: Path, args: argparse.Namespace) -> dict
         fps = reader.fps
     if not count:
         raise InputError(f"{path} has no readable frames")
-    info = segmenter.info
     return {
         "schema_version": SCHEMA_VERSION,
         "source": path.name,
         "frames": count,
         "fps": round(fps, 3),
-        "model": {"version": info.version, "track": info.track, "licence": info.licence},
+        **about(segmenter.info),
         "summary": {"soiled_share": round(soiled / count, 4), "unsure_share": round(unsure / count, 4)},
         "timeline": timeline,
     }

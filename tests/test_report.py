@@ -1,3 +1,9 @@
+import base64
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+import cv2
 import numpy as np
 
 from facadeseg_rt.report import image_report, overlay, regions, states, summarise
@@ -78,3 +84,42 @@ def test_overlay_only_changes_what_it_marks() -> None:
     changed = np.abs(overlay(image, output, INFO).astype(int) - image).max(axis=2) > 1
     assert changed[40:50].mean() > 0.95
     assert not changed[:40].any() and not changed[50:].any()
+
+
+# The web app repeats this logic in TypeScript. Both are tested against the same file.
+SHARED = Path(__file__).parent / "fixtures" / "report.json"
+
+
+def write_shared_fixture() -> None:
+    """Run ``python tests/test_report.py`` after a deliberate change to the report."""
+    rng = np.random.default_rng(7)
+
+    def field(blur: float) -> np.ndarray:
+        noise = cv2.GaussianBlur(rng.normal(size=(96, 128)).astype(np.float32), (0, 0), blur)
+        return cv2.normalize(noise, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+
+    maps = {"part": field(9) // 52, "confidence": 255 - field(6) // 2, "soiling": field(4)}
+    stored = {name: base64.b64encode(m.tobytes()).decode() for name, m in maps.items()}
+    size = {"width": 128, "height": 96}
+    report = image_report("shared.jpg", decode({**size, **stored}), INFO)
+    SHARED.parent.mkdir(exist_ok=True)
+    SHARED.write_text(json.dumps({**size, "info": asdict(INFO), **stored, "report": report}, indent=1) + "\n")
+
+
+def decode(raw: dict) -> Prediction:
+    part, confidence, soiling = (
+        np.frombuffer(base64.b64decode(raw[k]), np.uint8).reshape(raw["height"], raw["width"])
+        for k in ("part", "confidence", "soiling")
+    )
+    return Prediction(part, confidence / np.float32(255), soiling / np.float32(255))
+
+
+def test_report_matches_the_fixture_shared_with_the_web_app() -> None:
+    shared = json.loads(SHARED.read_text())
+    report = json.loads(json.dumps(image_report("shared.jpg", decode(shared), INFO)))
+    assert report == shared["report"]
+    assert len(report["regions"]) > 5
+
+
+if __name__ == "__main__":
+    write_shared_fixture()
