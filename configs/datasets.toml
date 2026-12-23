@@ -1,0 +1,164 @@
+# Every dataset the project can use, with the licence read at the source on the date in `checked`.
+# `share_alike` data may be used for testing but not for training on the releasable track.
+
+[hznu]
+title = "Hznu Facade"
+url = "https://data.mendeley.com/datasets/k387xkyc5f/1"
+licence = "CC BY 4.0"
+commercial_use = true
+share_alike = false
+checked = 2026-12-23
+credit = "Xu, Wu, Cheng, Yang. High resolution building facade dataset for facade elements parsing. Data in Brief 62, 111950 (2025). https://doi.org/10.1016/j.dib.2025.111950"
+files = [
+  { path = "hznu/original.zip", url = "https://data.mendeley.com/public-api/zip/k387xkyc5f/download/1", member = "Hznu Facade Dataset/original/hznu_facade_dataset_original.zip", sha256 = "3538a1d8623e6e2a63dfe12d4f5a7107e00df237b96078f18432db579feec093" },
+]
+
+[bfdd]
+title = "BFDD"
+url = "https://data.mendeley.com/datasets/9ych7czvyg/1"
+licence = "CC BY 4.0"
+commercial_use = true
+share_alike = false
+checked = 2026-12-23
+credit = "Lai Wei, Hong Huang, Xiang Nie, Qian Wang. BFDD: A Pixel-Level Aligned RGB-IR Image Dataset for Building Facade Defect Segmentation. Mendeley Data, V1 (2026). https://doi.org/10.17632/9ych7czvyg.1"
+files = [
+  { path = "bfdd/BFDD_1x_20260408.tar.gz", url = "https://data.mendeley.com/public-api/zip/9ych7czvyg/download/1", member = "BFDD A Pixel-Level Aligned RGB-IR Image Dataset fo/BFDD Dataset_1x_20260408.tar.gz", sha256 = "43d06305bf3c913f59d52c3ffa10caa0e129b668b7b3c9d8f80d619c6e6e8a7a" },
+]
+
+[cif]
+title = "Cracks in the Foundation"
+url = "https://huggingface.co/datasets/ibm-research/cif-dataset"
+licence = "CDLA-Permissive-2.0"
+commercial_use = true
+share_alike = false
+checked = 2026-12-23
+credit = "Farronato et al. Cracks in the Foundation: A Civil Infrastructure Dataset to Challenge Vision Foundation Models. arXiv:2605.18413 (2026). https://arxiv.org/abs/2605.18413"
+# A subset of the 342 shards, chosen for soiling labels per gigabyte.
+files = [
+  { path = "cif/test_full-00000-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00000-of-00076.parquet", sha256 = "250f90e28a39b8f23fc07f382eb13cd8456a33cba1534813afc1df32a2bb2460" },
+  { path = "cif/test_full-00004-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00004-of-00076.parquet", sha256 = "9ca283c8647b122f1674b1fc8093bb31d4ffd62cfbc624e85eea09d2b0d4888a" },
+  { path = "cif/test_full-00005-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00005-of-00076.parquet", sha256 = "43092a7c289b08d7beada4aa53e41f8620bb3937d68ad1da8de943063a1dd9ab" },
+  { path = "cif/test_full-00009-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00009-of-00076.parquet", sha256 = "9950ba5899104cfddf57b0c5e05d73603298f78b5d03ffa962bca2cad0c9cb1c" },
+  { path = "cif/test_full-00010-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00010-of-00076.parquet", sha256 = "307323dcc52e56fdf3020c0eeee77c7772076d4aca8473b8f62a2b1ffbaf5718" },
+  { path = "cif/test_full-00011-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00011-of-00076.parquet", sha256 = "02bd5e54eb4e2794b7acce98c7256fd8825aa0f2d52bc960fb01c4bd5cc2ccbe" },
+  { path = "cif/test_full-00012-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00012-of-00076.parquet", sha256 = "f3e82251943c1183337fb6ddfa7751212715e88308f948d4995e701d6ec5b6b0" },
+  { path = "cif/test_full-00014-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00014-of-00076.parquet", sha256 = "cfbdbbf6f670f3038706bf86a4f50e1d34c3b61e31d8377b67d6b9d71ef09ee8" },
+  { path = "cif/test_full-00034-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00034-of-00076.parquet", sha256 = "e62a98f6a83636a2c1366ef368e96d43668bf9914699c0d3f95cf7b0d2e3d71b" },
+  { path = "cif/test_full-00035-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00035-of-00076.parquet", sha256 = "b4aa1d6568dddc2500a4cdc1b433de000db72be7a2bf91d863857275f22cfe5b" },
+  { path = "cif/test_full-00045-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00045-of-00076.parquet", sha256 = "6c7cf4890e48b6a1010f2e7807e1b6ffabf6069e96a38e4a59068fde6d9023f2" },
+  { path = "cif/test_full-00046-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00046-of-00076.parquet", sha256 = "d0bbe2d026aaf80b8ef57a13905e68a1818a46a301b307c176ed00baa246330b" },
+  { path = "cif/test_full-00047-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00047-of-00076.parquet", sha256 = "60ed8539f7ec4e089638ad6b0daa1f4a1c28c02c94c1ba1ddc5f670cb0140259" },
+  { path = "cif/test_full-00048-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00048-of-00076.parquet", sha256 = "d1eda30f032d76bd002006cd23ea46f7d727c63d6d4633037e2c4a8d4c6fe982" },
+  { path = "cif/test_full-00049-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00049-of-00076.parquet", sha256 = "169349fe6273d482805990058166ac9b4b3788116d38819039fdf5983d980ca1" },
+  { path = "cif/test_full-00050-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00050-of-00076.parquet", sha256 = "826083af7a78a8caea28ee3f6d9b2b14270c24d4ad929a72939754b8013cf274" },
+  { path = "cif/test_full-00051-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00051-of-00076.parquet", sha256 = "0cce093a16e9a162459d4d163d48a6b32ce094d4382129a79040bb4e35ed8079" },
+  { path = "cif/test_full-00052-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00052-of-00076.parquet", sha256 = "058877c8d9fa6a8e1822dafdf23953693af7fe1542fa6bcb17417edcd1afe92c" },
+  { path = "cif/test_full-00053-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00053-of-00076.parquet", sha256 = "11c4065039d8690ada6e42bbdf2c9808e47a818dd3f7cac0d3e6021cf8bd74a7" },
+  { path = "cif/test_full-00060-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00060-of-00076.parquet", sha256 = "5fb1a388999ac334168ad489b99a5a02fea56ba401c7ccd0114beb493cc2584c" },
+  { path = "cif/test_full-00069-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00069-of-00076.parquet", sha256 = "b480c8be6ddaa940e9f689ca0abe5c080ea418e325d23f07a9e088d3b77807e9" },
+  { path = "cif/test_full-00075-of-00076.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/test_full-00075-of-00076.parquet", sha256 = "b0d2b64bdc9a95abd9d25a58c4e958446ed348a44171489b462399b48c0d529a" },
+  { path = "cif/train_full-00002-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00002-of-00188.parquet", sha256 = "a9329f3884a8c7e4fb572699747879750a7b2806a36c681658d5c88020ed6af4" },
+  { path = "cif/train_full-00003-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00003-of-00188.parquet", sha256 = "8b3a77876bd2f1c9d33316006aa22edce6a2f3cbd08255e0966c305d0bb54f4b" },
+  { path = "cif/train_full-00008-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00008-of-00188.parquet", sha256 = "a7097d2970d6d913ff9c7833a94cf4708f8f585def43930509d1d35926fe5865" },
+  { path = "cif/train_full-00018-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00018-of-00188.parquet", sha256 = "a91c371404310b681c0332c4d5ca0336ea350d4b1d777048893127faa110226a" },
+  { path = "cif/train_full-00019-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00019-of-00188.parquet", sha256 = "b773a8647b37f093713d0ef4d2e0b9a1bd88a3d68556dd8fa87d75fd86b49436" },
+  { path = "cif/train_full-00020-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00020-of-00188.parquet", sha256 = "ca41186d587af648788a0ef3f20fdc127df82f038216f3645d43c3e90acda555" },
+  { path = "cif/train_full-00021-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00021-of-00188.parquet", sha256 = "df7620809b31a28a090b60f2ad07b5050df2742c56cd3d7ab1d4f76f72861ba6" },
+  { path = "cif/train_full-00022-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00022-of-00188.parquet", sha256 = "a1f173b0adf911035aa2949f58e08a967671d9037a536835bae9b28713bab2c2" },
+  { path = "cif/train_full-00023-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00023-of-00188.parquet", sha256 = "83d30eea31357d257d3625f0cb8b08b48aba70c5f0b9151b468faed582c8005b" },
+  { path = "cif/train_full-00024-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00024-of-00188.parquet", sha256 = "8870dbc6ae5a0a53272da830bb2681cb85639f45ec143a3cd715ac7ec7fdefe4" },
+  { path = "cif/train_full-00025-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00025-of-00188.parquet", sha256 = "78be71c6843a33ee91736a97a563ef0f9e40bd132ec34e4a50e2672e77b90bcd" },
+  { path = "cif/train_full-00028-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00028-of-00188.parquet", sha256 = "4057fef521e462b6dae7b48ed4934a6ef96b9dff13675a97e11d6778d18250c3" },
+  { path = "cif/train_full-00030-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00030-of-00188.parquet", sha256 = "deb808633b099e98278ae55182c8f5e8eb1398a27f2bc5705fea516c0d4c9b3e" },
+  { path = "cif/train_full-00031-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00031-of-00188.parquet", sha256 = "c9b29a0f7e0bc4a355b1c3aaf2bd20e261de7482212a27c71895c6bfdada078f" },
+  { path = "cif/train_full-00032-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00032-of-00188.parquet", sha256 = "52d4bde8c6ee8a3d9f446f5e90b659cb3e83156478b83ade0ac0edda93187fa1" },
+  { path = "cif/train_full-00037-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00037-of-00188.parquet", sha256 = "f2d318f174e653944f9288307c16dff7d51d1884659a9dc8bb95da942e79368c" },
+  { path = "cif/train_full-00045-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00045-of-00188.parquet", sha256 = "31eae9eca228d337faad25dcbde00691da14b4a1ce6107848fbc4911507e5ab7" },
+  { path = "cif/train_full-00046-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00046-of-00188.parquet", sha256 = "be982d0368a2df88502058455666044dff8081ea1c9ffb309960a6ac20f4229d" },
+  { path = "cif/train_full-00066-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00066-of-00188.parquet", sha256 = "8f4a1e78ffdf7db416a44249fc8004f779c79827024dc873bc82ae03f05d7c63" },
+  { path = "cif/train_full-00068-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00068-of-00188.parquet", sha256 = "2fd10ca348acb3a3f6fed58ce345eedf81a30035a5d28ac076058f1f2c1f28dd" },
+  { path = "cif/train_full-00069-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00069-of-00188.parquet", sha256 = "423dc608a1f1b0707cbc0ffd7fc5852c79b4a1a4695df0c430543015cbe2665e" },
+  { path = "cif/train_full-00075-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00075-of-00188.parquet", sha256 = "0d9ab882d85bc60ae5562db10bd884a2f077847ded146d62770069662a5338f4" },
+  { path = "cif/train_full-00087-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00087-of-00188.parquet", sha256 = "062951e1072d85bc1ae5286bb637dd0ce87082fa2307b93a16ca87ef9fe46a23" },
+  { path = "cif/train_full-00089-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00089-of-00188.parquet", sha256 = "0144df5409a0a09c9a2fce24a7037de3150a4c3657d94827f9f563ec52bdc824" },
+  { path = "cif/train_full-00090-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00090-of-00188.parquet", sha256 = "b91142938ac37b4dcbeeea7ef08baaf259475e696c6072e33034d907425d8300" },
+  { path = "cif/train_full-00115-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00115-of-00188.parquet", sha256 = "b6f866f79e5aa76665bcd7833f1d1824c4ba3ce9cb779de1487cf0b6c70d3fa9" },
+  { path = "cif/train_full-00116-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00116-of-00188.parquet", sha256 = "724801a6326e01be854d2f7008248112ab64d111a275de50c3b342ed5af0c355" },
+  { path = "cif/train_full-00117-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00117-of-00188.parquet", sha256 = "668655d27d09e0b973b97ca2b5d42b9bb5f5f8992ec584ed5889b2f14cd5aa51" },
+  { path = "cif/train_full-00118-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00118-of-00188.parquet", sha256 = "455d3e477d41040442a6f697cb9bb1f650cba6423dd21aa56c4e5e76490c1e5b" },
+  { path = "cif/train_full-00119-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00119-of-00188.parquet", sha256 = "c9b89d01894bb968538a269e6c182842e73cba39e20a934157c62742fee23a2c" },
+  { path = "cif/train_full-00120-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00120-of-00188.parquet", sha256 = "ee56bf563e2b2e67bde9826eb5ac7e94ec095c42a7ca3a147afcbd399c9f4e46" },
+  { path = "cif/train_full-00121-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00121-of-00188.parquet", sha256 = "8a5379a77d59b217373b293baa7aadcba8f8bd709cc7cd3448dfdef095f3c0bd" },
+  { path = "cif/train_full-00122-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00122-of-00188.parquet", sha256 = "e8b4dd7d129af60cf87d7c27179f89ff69ec967bf6787f5b40651203f2fd39a4" },
+  { path = "cif/train_full-00123-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00123-of-00188.parquet", sha256 = "0ec7329b8c4ceff084ef20f2eea697a59f50a735fb54e6f513e3130b3825ad51" },
+  { path = "cif/train_full-00124-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00124-of-00188.parquet", sha256 = "ab5aa19ce107a8986c2492042eda7be0e230d108dbae7af11f20e7cfdb844352" },
+  { path = "cif/train_full-00125-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00125-of-00188.parquet", sha256 = "cdfdcd0384e99932cbb4d411d07ca9b1026807358d6a5efb7e3d228cb9417352" },
+  { path = "cif/train_full-00126-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00126-of-00188.parquet", sha256 = "0198fb3be7d4a8e23c86786ec86f6cd01a3bb49ace5c4804841bdffb51d9f20e" },
+  { path = "cif/train_full-00127-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00127-of-00188.parquet", sha256 = "8716c49752fa821b055b16071beb8afeeb53a78fb3979dfaf64c3b8f07b4fc18" },
+  { path = "cif/train_full-00128-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00128-of-00188.parquet", sha256 = "18c410864130f328135301eab9d7c3d79ae9c8467ac9856a16943eedea1a36cd" },
+  { path = "cif/train_full-00129-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00129-of-00188.parquet", sha256 = "8da876da89863a9fa53fa934a2f3b406102a34ee877014cf0c0a52ceae346b0c" },
+  { path = "cif/train_full-00130-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00130-of-00188.parquet", sha256 = "e4c2b34be90bbc0ed784dc77ea791762a1ac6464c43600f3f17e60c89537feff" },
+  { path = "cif/train_full-00131-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00131-of-00188.parquet", sha256 = "39e8803620936ea260149a8c0f58d8bee548b6d696aec787908c124bf6cd5486" },
+  { path = "cif/train_full-00132-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00132-of-00188.parquet", sha256 = "5fcd7e7aabb37f846be654d118f8e7d114d841965a2aa6800ee9ee354378e7b1" },
+  { path = "cif/train_full-00133-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00133-of-00188.parquet", sha256 = "f83912a3cca15989e24add69142849981e3909ea843fbd7558e56a867c8e3f9b" },
+  { path = "cif/train_full-00134-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00134-of-00188.parquet", sha256 = "1afb91960fb59e69ac008fcf3dfa73fc8910584217a07d0c94bc65cbbf688bc0" },
+  { path = "cif/train_full-00135-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00135-of-00188.parquet", sha256 = "cb6256ba1e2abe3ff799b7ff5418d2b892a290ebc87c6970f54284249712e258" },
+  { path = "cif/train_full-00136-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00136-of-00188.parquet", sha256 = "a1e27ed37243aaf8223b1183ec7378a09c9fd3d56d4b5184bcb252a041bf598b" },
+  { path = "cif/train_full-00141-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00141-of-00188.parquet", sha256 = "cd5678943818da2f7a951d31433310a733cfd8804f4bdc8a6f2ea81216e02153" },
+  { path = "cif/train_full-00148-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00148-of-00188.parquet", sha256 = "c43b6d5506b5f4c25e06c68bbf712c180d9b209eb2113fc80750b1631d3c0097" },
+  { path = "cif/train_full-00159-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00159-of-00188.parquet", sha256 = "4471d151e4fd2060c8b0aad63a2756830fd7140e81f90b4baf64fa4a455aad5b" },
+  { path = "cif/train_full-00174-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00174-of-00188.parquet", sha256 = "5a2d27e1cf7e968c7f98d8b18f052bcd245c3a6dc852fd324c686216ff153039" },
+  { path = "cif/train_full-00183-of-00188.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/train_full-00183-of-00188.parquet", sha256 = "f86265ab415cf1d3151a1bda05e73096f104e5404547d01c6abcf15153cb4519" },
+  { path = "cif/val_full-00008-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00008-of-00078.parquet", sha256 = "9d16d204960ab61fe6b6f29a62392fb9696b4c611168a2b3df6aa778930c9d0a" },
+  { path = "cif/val_full-00009-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00009-of-00078.parquet", sha256 = "5fbc35f37ffc7831df4364b62324f8ca89407272a2fab6e7d8b5f3a9753f2efe" },
+  { path = "cif/val_full-00010-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00010-of-00078.parquet", sha256 = "818474b0b8146eb60a8d1aac60656757b8bde2c7719e12b0db178f5da4ce48d8" },
+  { path = "cif/val_full-00011-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00011-of-00078.parquet", sha256 = "1aa3e9f83c1e02aa212e6cbde2a55020257967a670f914e227c61e8d2e63fbbd" },
+  { path = "cif/val_full-00012-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00012-of-00078.parquet", sha256 = "66eeeff510abd432a9daad44b32a68cf78af61743385f58b244daec12d986f3e" },
+  { path = "cif/val_full-00015-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00015-of-00078.parquet", sha256 = "f0e5306ea6ebc9ff2c37c0eb2f665716dea7acecb05f76bf194920bdccc00fb2" },
+  { path = "cif/val_full-00016-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00016-of-00078.parquet", sha256 = "48b013b1f89bcb38f809d4a0d0c1cadfc2d53ff30e6e117528adea419d252494" },
+  { path = "cif/val_full-00019-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00019-of-00078.parquet", sha256 = "f923a75ca6d728a18cb920355623da1940f7102e9ef843ba6d8037a493c48306" },
+  { path = "cif/val_full-00038-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00038-of-00078.parquet", sha256 = "4e72f20e9ffc35e662c4d6826d49ba204659ab3f637efbce09f5ddd8c087344f" },
+  { path = "cif/val_full-00039-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00039-of-00078.parquet", sha256 = "111784bc5bb9b1b6141f516f652110d116dbe7c0e490945e394ecb042002c2f5" },
+  { path = "cif/val_full-00049-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00049-of-00078.parquet", sha256 = "115bacad2cb74ab999491f7669a4f725f11da3231923a2248d557f9eac5bd5e7" },
+  { path = "cif/val_full-00050-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00050-of-00078.parquet", sha256 = "20df79e18f233ea7556f97b60f0a140e7fe9944ebb4b4d458688fd48a6416f1b" },
+  { path = "cif/val_full-00051-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00051-of-00078.parquet", sha256 = "a65bb6adab997b495d53ceb2e1b92d6e997b5c7aa1232bdd75a7252bfa05c70c" },
+  { path = "cif/val_full-00052-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00052-of-00078.parquet", sha256 = "2e9a321190b061b346882f87ebd58fab1f2b2e13646e75c5794770e8d554288d" },
+  { path = "cif/val_full-00053-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00053-of-00078.parquet", sha256 = "b191ec8424640e079530f0a832f52894f75b56934b2819c271905dee11d889b1" },
+  { path = "cif/val_full-00054-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00054-of-00078.parquet", sha256 = "1c6b4bbf505464d094f11a5e8da74d76484adcd4738ab7a554e688898737a4b1" },
+  { path = "cif/val_full-00055-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00055-of-00078.parquet", sha256 = "c52f9f7f12a69bb6a25085be1e45cb34da2f1bb614d7a61913adcf6acf867369" },
+  { path = "cif/val_full-00056-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00056-of-00078.parquet", sha256 = "56e15aaee31cbd33ab2bb65836345bdb4ce257d09c922e90624b3d884cd35e70" },
+  { path = "cif/val_full-00061-of-00078.parquet", url = "https://huggingface.co/datasets/ibm-research/cif-dataset/resolve/758cdc9295456971027ee44553c2db013a60993b/data/val_full-00061-of-00078.parquet", sha256 = "a74d2f105e5d90d78020b7f736f045607d060596f91eda45b6f7cafa0a0c1c59" },
+]
+
+[cmp]
+title = "CMP Facade Database"
+url = "https://cmp.felk.cvut.cz/~tylecr1/facade/"
+licence = "CC BY-SA"
+commercial_use = true
+share_alike = true
+checked = 2026-12-23
+credit = "Tylecek, Sara. Spatial Pattern Templates for Recognition of Objects with Regular Structure. GCPR 2013."
+files = [
+  { path = "cmp/CMP_facade_DB_base.zip", url = "https://cmp.felk.cvut.cz/~tylecr1/facade/CMP_facade_DB_base.zip", sha256 = "5cff59b2156dad44e00777ee43960357b44c1522bd2f8701e52bc6026305a29a" },
+  { path = "cmp/CMP_facade_DB_extended.zip", url = "https://cmp.felk.cvut.cz/~tylecr1/facade/CMP_facade_DB_extended.zip", sha256 = "071c16c53732bb19f2d5ee294af4507b3e2ff0244909cdccad755fc51a57130b" },
+]
+
+# Listed so that using them, or anything derived from them, fails on the releasable track.
+
+[dacl10k]
+title = "dacl10k"
+url = "https://github.com/phiyodr/dacl10k-toolkit"
+licence = "CC BY-NC 4.0"
+commercial_use = false
+share_alike = false
+checked = 2026-12-23
+credit = "Flotzinger, Roesch, Braml. dacl10k: Benchmark for Semantic Bridge Damage Segmentation. WACV 2024."
+
+[lib-hsi]
+title = "LIB-HSI"
+url = "https://data.csiro.au/collection/csiro:55630"
+licence = "CC BY-NC 4.0"
+commercial_use = false
+share_alike = false
+checked = 2026-12-23
+credit = "Habili et al. A Hyperspectral and RGB Dataset for Building Facade Segmentation. CSIRO."
