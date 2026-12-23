@@ -138,6 +138,9 @@ looks dirtier than the rest of its own photo. Three runs of 4,000 steps show the
 - IDs: 1 background, 2 facade, 3 window, 4 door, 5 cornice, 6 sill, 7 balcony, 8 blind, 9 deco,
   10 molding, 11 pillar, 12 shop. No building IDs. 15 pairs show the same building.
 - The whole set is held out, to test facade parts in other countries and styles than the training data.
+- Each photo has one labelled facade. Neighbouring buildings are labelled as background, which contradicts the
+  training labels, so nothing outside the labelled facade is scored. Balconies, blinds and shop fronts are left
+  out as well, because the training labels treat them differently.
 - Mirrors that state MIT or CC0 contradict the source, which says CC BY-SA.
 - Creative Commons says that following the ShareAlike condition would require publicly shared models
   built on such content to use the same licence:

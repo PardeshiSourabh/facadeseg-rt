@@ -142,7 +142,7 @@ def test_cmp_is_held_out_as_a_whole(tmp_path: Path) -> None:
     loaded = items[0].load()
     assert loaded is not None and loaded.parts is not None
     expected = [
-        Part.BACKGROUND,
+        IGNORE,
         Part.WALL,
         Part.WINDOW,
         Part.DOOR,

@@ -245,10 +245,11 @@ def cif(raw: Path) -> Iterator[Item]:
                     yield Item(f"{published}-{r['image_id']}", group, "mixed", load, CIF_SPLITS[group])
 
 
-# Balconies, blinds and shop fronts mix glass, wall and signs, and the training labels treat them
-# differently, so they are left out of the score.
+# One facade is labelled in each photo, and its neighbours count as background although they are buildings
+# too. So nothing outside that facade is scored. Balconies, blinds and shop fronts mix glass, wall and signs,
+# and the training labels treat them differently, so they are left out as well.
 CMP_PARTS = {
-    1: Part.BACKGROUND,
+    1: IGNORE,  # background
     2: Part.WALL,
     3: Part.WINDOW,
     4: Part.DOOR,
