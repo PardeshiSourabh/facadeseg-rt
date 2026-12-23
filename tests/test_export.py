@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import onnx
 import pytest
 
 from facadeseg_rt.errors import WeightsError
@@ -25,6 +26,14 @@ def test_exported_model_matches_pytorch_at_several_sizes(encoder: str, tmp_path:
     parity = compare(module, Engine(tmp_path / "m.onnx", "cpu"), photos(), 256)
     assert parity.largest_gap < 1e-3
     parity.check()
+
+
+def test_file_says_nothing_about_the_computer_that_made_it(tiny_model: Path) -> None:
+    content = tiny_model.read_bytes()
+    assert b"stack_trace" not in content and str(Path.home()).encode() not in content
+    names = [node.name for node in onnx.load(str(tiny_model)).graph.node]
+    assert len(set(names)) == len(names)
+    assert any(name.startswith("encoder") for name in names)
 
 
 def test_facts_travel_with_the_model(tiny_model: Path) -> None:

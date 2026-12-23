@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import logging
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import torch
@@ -60,6 +62,25 @@ def weights_licence(datasets: Sequence[str], registry: Registry) -> str:
     return f"Research only, trained on {', '.join(blocked)}" if blocked else "CC BY 4.0"
 
 
+def _tidy(file: Any) -> None:
+    """Name every step after the module it came from, and drop the exporter's notes.
+
+    Those notes hold stack traces with the folder names of the computer that made the file.
+    """
+    for index, node in enumerate(file.graph.node):
+        notes = {p.key: p.value for p in node.metadata_props}
+        scopes = [
+            s
+            for s in ast.literal_eval(notes.get("pkg.torch.onnx.name_scopes", "[]"))
+            if s.startswith("model.")
+        ]
+        place = scopes[-1].removeprefix("model.") if scopes else "output"
+        node.name = f"{place}/{node.op_type}/{index}"
+    for item in (file, file.graph, *file.graph.node, *file.graph.value_info, *file.graph.initializer):
+        del item.metadata_props[:]
+        item.doc_string = ""
+
+
 def export(model: nn.Module, info: ModelInfo, path: Path, scaling: Scaling | None = None) -> Deployed:
     """Write ``path``. Height and width stay free, in multiples of 32."""
     import onnx
@@ -81,6 +102,7 @@ def export(model: nn.Module, info: ModelInfo, path: Path, scaling: Scaling | Non
         verbose=False,
     )
     graph = onnx.load(str(path))
+    _tidy(graph)
     entry = graph.metadata_props.add()
     entry.key, entry.value = METADATA_KEY, json.dumps(asdict(info))
     onnx.checker.check_model(graph)
