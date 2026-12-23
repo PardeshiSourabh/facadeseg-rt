@@ -18,7 +18,7 @@ class Smoother:
     Averaging without following the movement would smear labels across a panning facade.
     """
 
-    def __init__(self, memory: float = 0.6) -> None:
+    def __init__(self, memory: float = 0.85) -> None:
         self.memory = memory
         self._previous: Prediction | None = None
         self._grey: NDArray[np.uint8] | None = None
