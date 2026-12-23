@@ -1,11 +1,12 @@
 # Third-party credits
 
 The MIT licence in `LICENSE` covers the code in this repository. It does not cover the datasets or the
-trained weights. Weights have their own terms, stated in the model card and inside each model file.
+trained weights. `LICENSE-WEIGHTS.md` has the terms of the weights, which are also stored in each model file.
 
 ## Datasets
 
-None of these are redistributed here. `facadeseg-rt prepare` downloads them from their publishers.
+`docs/media` and the website show a few photos of Hznu Facade and BFDD with labels and results drawn on them.
+Nothing else is redistributed. `facadeseg-rt prepare` downloads the datasets from their publishers.
 `docs/dataset-audit.md` records how each licence was checked.
 
 | Dataset | Licence | Used for | Changes made |
@@ -25,6 +26,13 @@ Please cite the original authors when you use a model trained on their data:
   Foundation Models. arXiv:2605.18413 (2026). https://arxiv.org/abs/2605.18413
 - Radim Tylecek, Radim Sara. Spatial Pattern Templates for Recognition of Objects with Regular Structure.
   GCPR 2013.
+
+## Video
+
+| Video | Licence | Used for | Changes made |
+|---|---|---|---|
+| [Bhimganj High School-Drone Shot](https://commons.wikimedia.org/wiki/File:Bhimganj_High_School-Drone_Shot.webm) by MD Abu Siyam | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Demo, website and speed tests | Shortened, made smaller, results drawn on it |
+| [Templo de San José, Aguascalientes, desde un dron](https://commons.wikimedia.org/wiki/File:Templo_de_San_José,_Aguascalientes,_desde_un_dron.webm) by Luisalvaz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Speed and flicker tests | Not redistributed |
 
 ## Pretrained weights
 
