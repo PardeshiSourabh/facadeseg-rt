@@ -10,10 +10,9 @@ import numpy as np
 from numpy.typing import NDArray
 
 from .runtime import ModelInfo, Prediction
-from .taxonomy import ASSESSED_PARTS, FACADE_PARTS, PART_COLOURS, SOILED_COLOUR, Part
+from .taxonomy import ASSESSED_PARTS, FACADE_PARTS, PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part
 
 SCHEMA_VERSION = "1.0"
-UNSURE_COLOUR = (240, 180, 41)
 SMALLEST_REGION = 0.0002  # of the facade; anything smaller is counted in the totals but not listed
 
 

@@ -1,0 +1,56 @@
+{
+  "description": "Values used in the *_parts.png and *_soiling.png masks, with the colours used in overlays.",
+  "parts": [
+    {
+      "id": 0,
+      "name": "background",
+      "colour": "#545c66",
+      "facade": false,
+      "judged_for_dirt": false
+    },
+    {
+      "id": 1,
+      "name": "wall",
+      "colour": "#c4bdae",
+      "facade": true,
+      "judged_for_dirt": true
+    },
+    {
+      "id": 2,
+      "name": "window",
+      "colour": "#2a78d6",
+      "facade": true,
+      "judged_for_dirt": false
+    },
+    {
+      "id": 3,
+      "name": "door",
+      "colour": "#b5479f",
+      "facade": true,
+      "judged_for_dirt": true
+    },
+    {
+      "id": 4,
+      "name": "obstruction",
+      "colour": "#3b9a4e",
+      "facade": false,
+      "judged_for_dirt": false
+    }
+  ],
+  "soiling": [
+    {
+      "id": 0,
+      "name": "clean"
+    },
+    {
+      "id": 1,
+      "name": "soiled",
+      "colour": "#d63031"
+    },
+    {
+      "id": 255,
+      "name": "needs a closer look, or not judged",
+      "colour": "#e0a100"
+    }
+  ]
+}

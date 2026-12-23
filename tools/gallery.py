@@ -16,11 +16,10 @@ from facadeseg_rt.images import Rgb, read_mask, read_rgb, write_rgb
 from facadeseg_rt.metrics import class_scores
 from facadeseg_rt.report import states
 from facadeseg_rt.runtime import Engine
-from facadeseg_rt.taxonomy import IGNORE, PART_COLOURS, SOILED_COLOUR, Soiling
+from facadeseg_rt.taxonomy import IGNORE, PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part, Soiling
 
 HEIGHT = 420
-MIXED = (240, 180, 41)
-MISSED = (52, 120, 210)
+MISSED = PART_COLOURS[Part.WINDOW]
 
 
 def _value(score: ImageScore, task: str, threshold: float) -> float:
@@ -51,7 +50,11 @@ def draw(record: Record, root: Path, engine: Engine, task: str, value: float) ->
     else:
         said, dirty = states(maps, engine.info).soiled, truth == Soiling.SOILED
         known = truth != IGNORE
-        marks = [(said & dirty, SOILED_COLOUR), (said & ~dirty & known, MIXED), (dirty & ~said, MISSED)]
+        marks = [
+            (said & dirty, SOILED_COLOUR),
+            (said & ~dirty & known, UNSURE_COLOUR),
+            (dirty & ~said, MISSED),
+        ]
         shown = [_paint(image, [(dirty, SOILED_COLOUR)]), _paint(image, marks)]
         titles = ["photo", "label", "red: found, amber: false alarm, blue: missed"]
     tiles = []

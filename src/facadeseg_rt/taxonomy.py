@@ -33,14 +33,16 @@ FACADE_PARTS = (Part.WALL, Part.WINDOW, Part.DOOR)
 # labels exist, windows are found but not judged.
 ASSESSED_PARTS = (Part.WALL, Part.DOOR)
 
+# Checked for colour-blind readers: the three hues against each other, and red against amber.
 PART_COLOURS: dict[Part, tuple[int, int, int]] = {
-    Part.BACKGROUND: (108, 117, 125),
-    Part.WALL: (222, 184, 92),
-    Part.WINDOW: (52, 120, 210),
-    Part.DOOR: (160, 82, 170),
-    Part.OBSTRUCTION: (66, 140, 84),
+    Part.BACKGROUND: (84, 92, 102),
+    Part.WALL: (196, 189, 174),
+    Part.WINDOW: (42, 120, 214),
+    Part.DOOR: (181, 71, 159),
+    Part.OBSTRUCTION: (59, 154, 78),
 }
 SOILED_COLOUR = (214, 48, 49)
+UNSURE_COLOUR = (224, 161, 0)
 
 
 def remap(labels: NDArray[np.integer], table: Mapping[int, int], source: str) -> Mask:
