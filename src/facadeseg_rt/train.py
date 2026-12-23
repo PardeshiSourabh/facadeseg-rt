@@ -29,7 +29,7 @@ from .download import sha256_file
 from .errors import DataError, ResourceError
 from .images import Rgb
 from .losses import class_weights
-from .metrics import class_scores, detection
+from .metrics import class_scores
 from .model import Deployed, Scaling
 from .networks import build, training_loss
 from .registry import Track, enforce, load_registry
@@ -118,7 +118,11 @@ def torch_predictor(
 
 
 def validate(predict: evaluate.Predictor, records: Sequence[Record], root: Path) -> dict[str, float]:
-    """One number per task: mean IoU for parts and average precision for soiling, averaged over datasets."""
+    """One number per task, averaged over datasets: mean IoU for parts and average precision for soiling.
+
+    Without clean labels there is no precision, so there it is how often marked dirt is rated above the rest
+    of its own photo.
+    """
     parts, soiling = [], []
     out: dict[str, float] = {}
     for name in sorted({r.dataset for r in records}):
@@ -127,9 +131,13 @@ def validate(predict: evaluate.Predictor, records: Sequence[Record], root: Path)
             total = np.sum([s.parts for s in scores if s.parts is not None], axis=0)
             out[f"{name}_miou"] = class_scores(total).mean_iou
             parts.append(out[f"{name}_miou"])
-        if any(s.clean is not None and s.clean.any() for s in scores):
-            out[f"{name}_soiling_ap"] = detection(*evaluate.soiling_curve(scores)).average_precision
-            soiling.append(out[f"{name}_soiling_ap"])
+        if any(s.soiled is not None for s in scores):
+            summary = evaluate.summarise_soiling(scores, threshold=0.5)
+            two_sided = "average_precision" in summary
+            out[f"{name}_soiling"] = float(
+                summary["average_precision" if two_sided else "mean_ranking_against_unlabelled"]
+            )
+            soiling.append(out[f"{name}_soiling"])
     out["score"] = float(np.mean([*(parts and [np.mean(parts)]), *(soiling and [np.mean(soiling)])]))
     return out
 
@@ -257,7 +265,7 @@ def train(
         torch.set_rng_state(state["rng"].cpu())
         log.info("resumed at step %d", step)
 
-    shares = balance([r for r in records if r.split == "train"], root)["train"]
+    shares = balance([r for r in records if r.split == "train"], root, one_sided=False)["train"]
     weights = {
         "parts": class_weights(shares["parts"], [p.name.lower() for p in Part]).to(target),
         "soiling": class_weights(shares["soiling"], [s.name.lower() for s in Soiling]).to(target),

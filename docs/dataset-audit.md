@@ -9,7 +9,7 @@ sizes marked "measured" come from the downloaded files; everything else is the p
 |---|---|---|---|---|
 | Hznu Facade | CC BY 4.0 | Yes | Facade parts | Train and validate parts |
 | BFDD | CC BY 4.0 | Yes | Stains and other defects | Train soiling |
-| Cracks in the Foundation (CiF) | CDLA-Permissive-2.0 | Yes | Algae, rust, mineral deposits | Train soiling, positive areas only |
+| Cracks in the Foundation (CiF) | CDLA-Permissive-2.0 | Yes | Algae, rust, mineral deposits | Train soiling by comparison within each photo |
 | Corrosion in Industrial Complexes in Ostrava | CC BY 4.0 | Yes | Rust | Spare, for a later rust class |
 | HKUST Building Facade RGB-IR | CC BY 4.0 | Yes | Hidden hollow areas | None, no soiling labels |
 | CMP Facade | CC BY-SA, no version stated | Yes, share-alike | Facade parts, 12 classes | Held-out test for parts |
@@ -115,9 +115,19 @@ photos involved are left out, so no wall in the test set was seen in training.
 - 120 annotations were read and 11 images inspected. The labelled areas are good, but dark staining and
   dirt streaks are not labelled at all. Unlabelled pixels must be ignored, never treated as clean.
 - The published splits share bridges, and image IDs repeat between splits. Whole source collections are
-  assigned to one split instead: Trafikverket and Trafikverket R11/R12 are the test set, Defects in the wild
-  V2 is for validation, and the rest is for training.
+  assigned to one split instead: Trafikverket and Trafikverket R11/R12 are the test set (160 photos), both
+  Defects in the wild collections are for validation (82), and the rest is for training (2,227).
 - The licence places no conditions on trained models.
+
+**Dirt without clean areas.** Because nothing in these photos is labelled as clean, using the marks as ordinary
+labels teaches a model that such photos are dirty everywhere. Training therefore only asks that marked dirt
+looks dirtier than the rest of its own photo. Three runs of 4,000 steps show the difference:
+
+| Use of CiF in training | Marked dirt rated above the rest of its photo, on 82 unseen photos | Wall called dirty in 75 unseen Hangzhou photos |
+|---|---|---|
+| Not used | 62% | 3.1% |
+| Ordinary labels | 72% | 39.2% |
+| Compared within each photo | 89% | 3.7% |
 
 ## CMP Facade
 

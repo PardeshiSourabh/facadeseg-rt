@@ -12,7 +12,7 @@ None of these are redistributed here. `facadeseg-rt prepare` downloads them from
 |---|---|---|---|
 | [Hznu Facade](https://data.mendeley.com/datasets/k387xkyc5f/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Training and testing facade parts | Resized; polygons drawn as masks and merged into five classes |
 | [BFDD](https://data.mendeley.com/datasets/9ych7czvyg/1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Training and testing soiling | Stain labels kept; other defects ignored |
-| [Cracks in the Foundation](https://huggingface.co/datasets/ibm-research/cif-dataset) | [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/) | Training soiling | Subset, resized; algae, rust and mineral labels kept |
+| [Cracks in the Foundation](https://huggingface.co/datasets/ibm-research/cif-dataset) | [CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/) | Training and testing soiling | Subset, resized; algae, rust and mineral labels kept |
 | [CMP Facade Database](https://cmp.felk.cvut.cz/~tylecr1/facade/) | CC BY-SA | Testing facade parts only | Twelve classes merged into four |
 
 Please cite the original authors when you use a model trained on their data:

@@ -7,7 +7,7 @@ import torch.nn.functional as F
 from torch import Tensor
 
 from .model import Logits
-from .taxonomy import IGNORE
+from .taxonomy import IGNORE, Soiling
 
 
 def segmentation_loss(logits: Tensor, target: Tensor, class_weights: Tensor | None = None) -> Tensor:
@@ -32,6 +32,24 @@ def segmentation_loss(logits: Tensor, target: Tensor, class_weights: Tensor | No
     return pixel / weight_sum + dice
 
 
+def soiling_loss(logits: Tensor, target: Tensor, class_weights: Tensor | None = None) -> Tensor:
+    """Loss for dirt, for photos with full labels and for photos where only dirt was marked.
+
+    Photos of the second kind are only asked to rate the marked area above the rest of the same photo.
+    Taking the marks as plain labels would teach that such photos are dirty everywhere, because nothing
+    in them says "clean".
+    """
+    marked, rest = target == Soiling.SOILED, target == IGNORE
+    one_sided = marked.any((1, 2)) & rest.any((1, 2)) & ~(target == Soiling.CLEAN).any((1, 2))
+    both = segmentation_loss(logits, target.masked_fill(one_sided[:, None, None], IGNORE), class_weights)
+    logits = logits.float()
+    score = logits[:, Soiling.SOILED] - logits[:, Soiling.CLEAN]
+    level = (score * rest).sum((1, 2)) / rest.sum((1, 2)).clamp_min(1)
+    below = F.softplus(level[:, None, None] - score) * marked
+    photos = below.sum((1, 2)) / marked.sum((1, 2)).clamp_min(1)
+    return both + (photos * one_sided).sum() / one_sided.sum().clamp_min(1)
+
+
 def combined_loss(
     logits: Logits,
     parts: Tensor,
@@ -43,7 +61,7 @@ def combined_loss(
 ) -> tuple[Tensor, dict[str, Tensor]]:
     terms = {
         "parts": segmentation_loss(logits.parts, parts, parts_class_weights),
-        "soiling": segmentation_loss(logits.soiling, soiling, soiling_class_weights),
+        "soiling": soiling_loss(logits.soiling, soiling, soiling_class_weights),
     }
     return terms["parts"] + soiling_weight * terms["soiling"], {k: v.detach() for k, v in terms.items()}
 

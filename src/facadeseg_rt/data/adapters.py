@@ -219,7 +219,7 @@ CIF_SPLITS = {
     "Copenhagen municipality": "train",
     "Sund & Bælt": "train",
     "Sund & Bælt anchorage": "train",
-    "Defects in the wild v1": "train",
+    "Defects in the wild v1": "val",
     "Defects in the wild V2": "val",
     "Trafikverket": "test",
     "Trafikverket R11/R12": "test",

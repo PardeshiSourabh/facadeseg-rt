@@ -93,8 +93,14 @@ def _split(records: list[Record], pairs: Sequence[tuple[int, int]], path: Path) 
     return [replace(r, group=saved[r.id][0], split=saved[r.id][1]) for r in records]
 
 
-def balance(records: Sequence[Record], root: Path) -> dict[str, dict[str, dict[str, float]]]:
-    """Share of labelled pixels per class, for each split and task."""
+def balance(
+    records: Sequence[Record], root: Path, *, one_sided: bool = True
+) -> dict[str, dict[str, dict[str, float]]]:
+    """Share of labelled pixels per class, for each split and task.
+
+    Without ``one_sided``, photos where dirt was marked but clean areas were not are left out. They say
+    nothing about how common dirt is.
+    """
     classes: Mapping[str, type[Part] | type[Soiling]] = {"parts": Part, "soiling": Soiling}
     out: dict[str, dict[str, dict[str, float]]] = {}
     for split in SPLITS:
@@ -103,8 +109,9 @@ def balance(records: Sequence[Record], root: Path) -> dict[str, dict[str, dict[s
             totals = np.zeros(256, np.int64)
             for r in chosen:
                 if path := getattr(r, task):
-                    mask = read_mask(root / path)
-                    totals += np.bincount(mask[::2, ::2].ravel(), minlength=256)
+                    counts = np.bincount(read_mask(root / path)[::2, ::2].ravel(), minlength=256)
+                    if one_sided or task == "parts" or counts[Soiling.CLEAN]:
+                        totals += counts
             if totals.sum():
                 labelled = max(1, int(totals.sum() - totals[IGNORE]))
                 shares = {c.name.lower(): round(float(totals[c] / labelled), 4) for c in kind}

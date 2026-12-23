@@ -63,7 +63,7 @@ def test_model_overfits_a_tiny_drawn_set(
     best = run(config, root, registry, tmp_path / "runs")
     scores = torch.load(best, weights_only=True)["scores"]
     assert scores["drawn_miou"] > 0.7
-    assert scores["drawn_soiling_ap"] > 0.7
+    assert scores["drawn_soiling"] > 0.7
 
 
 def test_resumed_run_ends_with_the_same_weights(

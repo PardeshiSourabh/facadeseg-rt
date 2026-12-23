@@ -1,9 +1,9 @@
 import torch
 import torch.nn.functional as F
 
-from facadeseg_rt.losses import class_weights, combined_loss, segmentation_loss
+from facadeseg_rt.losses import class_weights, combined_loss, segmentation_loss, soiling_loss
 from facadeseg_rt.model import Logits
-from facadeseg_rt.taxonomy import IGNORE
+from facadeseg_rt.taxonomy import IGNORE, Soiling
 
 
 def test_ignored_pixels_do_not_affect_the_loss() -> None:
@@ -51,3 +51,23 @@ def test_rare_classes_weigh_more() -> None:
     weights = class_weights({"wall": 0.6, "door": 0.01}, ["wall", "door"])
     assert weights[1] > weights[0]
     assert torch.isclose(weights.mean(), torch.tensor(1.0))
+
+
+def test_dirt_without_clean_labels_is_only_compared_within_its_photo() -> None:
+    torch.manual_seed(2)
+    logits = torch.randn(1, 2, 8, 8)
+    target = torch.full((1, 8, 8), IGNORE, dtype=torch.uint8)
+    target[0, :2] = Soiling.SOILED
+    dirtier_overall = logits.clone()
+    dirtier_overall[:, Soiling.SOILED] += 5
+    assert torch.allclose(soiling_loss(logits, target), soiling_loss(dirtier_overall, target))
+    dirtier_where_marked = logits.clone()
+    dirtier_where_marked[0, Soiling.SOILED, :2] += 5
+    assert soiling_loss(dirtier_where_marked, target) < soiling_loss(logits, target)
+
+
+def test_dirt_with_clean_labels_keeps_the_plain_loss() -> None:
+    torch.manual_seed(3)
+    logits, target = torch.randn(2, 2, 8, 8), torch.randint(0, 2, (2, 8, 8), dtype=torch.uint8)
+    target[:, :2] = IGNORE
+    assert torch.equal(soiling_loss(logits, target), segmentation_loss(logits, target))
