@@ -19,9 +19,8 @@ def photos() -> list[np.ndarray]:
     return [rng.integers(0, 256, (h, w, 3), np.uint8) for h, w in ((300, 400), (512, 256), (333, 777))]
 
 
-@pytest.mark.parametrize("encoder", ["mobilenetv3_large_100.ra_in1k", "pidnet-s"])
-def test_exported_model_matches_pytorch_at_several_sizes(encoder: str, tmp_path: Path) -> None:
-    model = build(encoder, 32, pretrained=False).eval()
+def test_exported_model_matches_pytorch_at_several_sizes(tmp_path: Path) -> None:
+    model = build("mobilenetv3_large_100.ra_in1k", 32, pretrained=False).eval()
     module = export(model, INFO, tmp_path / "m.onnx", Scaling(1.3, 0.8, -0.5))
     parity = compare(module, Engine(tmp_path / "m.onnx", "cpu"), photos(), 256)
     assert parity.largest_gap < 1e-3

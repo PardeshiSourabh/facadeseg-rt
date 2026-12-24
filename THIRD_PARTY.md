@@ -5,7 +5,7 @@ trained weights. `LICENSE-WEIGHTS.md` has the terms of the weights, which are al
 
 ## Datasets
 
-`docs/media` and the website show a few photos of Hznu Facade and BFDD with labels and results drawn on them.
+`docs/media` and the website show some photos of Hznu Facade and BFDD with labels and results drawn on them.
 Nothing else is redistributed. `facadeseg-rt prepare` downloads the datasets from their publishers.
 `docs/dataset-audit.md` records how each licence was checked.
 
@@ -31,7 +31,7 @@ Please cite the original authors when you use a model trained on their data:
 
 | Video | Licence | Used for | Changes made |
 |---|---|---|---|
-| [Bhimganj High School-Drone Shot](https://commons.wikimedia.org/wiki/File:Bhimganj_High_School-Drone_Shot.webm) by MD Abu Siyam | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Demo, website and speed tests | Shortened, made smaller, results drawn on it |
+| [Bhimganj High School-Drone Shot](https://commons.wikimedia.org/wiki/File:Bhimganj_High_School-Drone_Shot.webm) by MD Abu Siyam | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Speed and flicker tests | Not redistributed |
 | [Templo de San José, Aguascalientes, desde un dron](https://commons.wikimedia.org/wiki/File:Templo_de_San_José,_Aguascalientes,_desde_un_dron.webm) by Luisalvaz | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Speed and flicker tests | Not redistributed |
 
 ## Pretrained weights
@@ -40,7 +40,6 @@ Please cite the original authors when you use a model trained on their data:
 |---|---|---|
 | [`mobilenetv3_large_100.ra_in1k`](https://huggingface.co/timm/mobilenetv3_large_100.ra_in1k) by Ross Wightman, trained on ImageNet-1k | Apache-2.0 | Starting point of the encoder |
 | [DINOv2 ViT-B/14](https://huggingface.co/timm/vit_base_patch14_dinov2.lvd142m) by Meta AI | Apache-2.0 | Frozen encoder of the teacher network |
-| [PIDNet-S](https://github.com/open-mmlab/mmsegmentation/tree/main/configs/pidnet) by OpenMMLab, trained on ImageNet-1k | Apache-2.0 | Starting point of the PIDNet experiment |
 
 Used only to compare results, never to train or to label: [CLIPSeg](https://huggingface.co/CIDAS/clipseg-rd64-refined),
 [Grounding DINO tiny](https://huggingface.co/IDEA-Research/grounding-dino-tiny) and
@@ -56,24 +55,3 @@ separate packages.
 The web app is built from Next.js, React, Radix UI and ONNX Runtime Web, all under the MIT licence, and serves
 the IBM Plex Sans font under the [OFL-1.1](https://openfontlicense.org/). Next.js also installs sharp, which
 includes libvips under the LGPL-3.0. The finished site neither uses nor contains it.
-
-`src/facadeseg_rt/pidnet.py` is adapted from [PIDNet](https://github.com/XuJiacong/PIDNet), under this licence:
-
-> MIT License
->
-> Copyright (c) 2022 Jiacong Xu
->
-> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
-> associated documentation files (the "Software"), to deal in the Software without restriction, including
-> without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-> copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
-> following conditions:
->
-> The above copyright notice and this permission notice shall be included in all copies or substantial
-> portions of the Software.
->
-> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
-> LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
-> EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
-> AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
-> OR OTHER DEALINGS IN THE SOFTWARE.
