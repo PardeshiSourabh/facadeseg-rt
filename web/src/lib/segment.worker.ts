@@ -4,6 +4,7 @@ import type { FromWorker, ToWorker } from "@/lib/protocol";
 import { resize } from "@/lib/resize";
 
 const STRIDE = 32;
+const LARGEST = 4096; // older iPhones and iPads cannot read a larger canvas
 let session: ort.InferenceSession | undefined;
 let info: ModelInfo | undefined;
 
@@ -50,10 +51,13 @@ function pixels(photo: ImageBitmap, side: number): { tensor: Float32Array; width
   const scale = side / Math.max(photo.width, photo.height);
   const fit = (length: number) => Math.max(STRIDE, Math.round((length * scale) / STRIDE) * STRIDE);
   const [width, height] = [fit(photo.width), fit(photo.height)];
-  const context = new OffscreenCanvas(photo.width, photo.height).getContext("2d", { willReadFrequently: true });
+  const held = Math.min(1, LARGEST / Math.max(photo.width, photo.height));
+  const [wide, high] = [Math.round(photo.width * held), Math.round(photo.height * held)];
+  const context = new OffscreenCanvas(wide, high).getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("This browser cannot read the photo's pixels.");
-  context.drawImage(photo, 0, 0);
-  return { tensor: resize(context.getImageData(0, 0, photo.width, photo.height), width, height), width, height };
+  context.imageSmoothingQuality = "high";
+  context.drawImage(photo, 0, 0, wide, high);
+  return { tensor: resize(context.getImageData(0, 0, wide, high), width, height), width, height };
 }
 
 async function segment(id: number, photo: ImageBitmap) {
