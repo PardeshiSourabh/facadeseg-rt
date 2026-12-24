@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from enum import IntEnum
 
 import numpy as np
@@ -43,6 +43,14 @@ PART_COLOURS: dict[Part, tuple[int, int, int]] = {
 }
 SOILED_COLOUR = (214, 48, 49)
 UNSURE_COLOUR = (224, 161, 0)
+
+
+def among(mask: Mask, parts: Sequence[Part]) -> NDArray[np.bool_]:
+    """Where the mask shows one of these parts. Much faster than ``numpy.isin`` on a video frame."""
+    found = np.zeros(mask.shape, np.bool_)
+    for part in parts:
+        found |= mask == part
+    return found
 
 
 def remap(labels: NDArray[np.integer], table: Mapping[int, int], source: str) -> Mask:

@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from facadeseg_rt.report import image_report, overlay, regions, states, summarise
+from facadeseg_rt.report import STRIP, image_report, overlay, regions, states, summarise
 from facadeseg_rt.runtime import ModelInfo, Prediction
 from facadeseg_rt.taxonomy import Part
 
@@ -84,6 +84,20 @@ def test_overlay_only_changes_what_it_marks() -> None:
     changed = np.abs(overlay(image, output, INFO).astype(int) - image).max(axis=2) > 1
     assert changed[40:50].mean() > 0.95
     assert not changed[:40].any() and not changed[50:].any()
+
+
+def test_drawing_into_the_photo_itself_gives_the_same_picture() -> None:
+    photo = np.random.default_rng(0).integers(0, 255, (3 * STRIP + 7, 200, 3), np.uint8)
+    maps = Prediction(
+        np.full((104, 64), Part.WALL, np.uint8),
+        np.ones((104, 64), np.float32),
+        np.zeros((104, 64), np.float32),
+    )
+    maps.soiling[10:90, 5:40], maps.part[30:60, 45:60] = 0.99, Part.WINDOW
+    before, drawn = photo.copy(), overlay(photo, maps, INFO)
+    assert (photo == before).all() and (drawn != photo).any()
+    assert overlay(photo, maps, INFO, out=photo) is photo
+    assert (photo == drawn).all()
 
 
 def test_places_are_given_in_pixels_of_the_photo() -> None:

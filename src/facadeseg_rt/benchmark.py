@@ -100,7 +100,7 @@ def benchmark(
                 if smooth:
                     maps = smoother(frame, maps)
                 marks.append(time.perf_counter())
-                overlay(frame, maps, segmenter.info)
+                overlay(frame, maps, segmenter.info, out=frame)
                 marks.append(time.perf_counter())
                 spent = (marks[-1] - marks[0]) * 1000
                 if warm < 20:  # the first frames include one-off setup in the driver

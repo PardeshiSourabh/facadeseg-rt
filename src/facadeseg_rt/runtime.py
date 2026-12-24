@@ -19,7 +19,7 @@ from numpy.typing import NDArray
 from .download import sha256_file
 from .errors import InputError, MissingExtraError, ResourceError, WeightsError
 from .images import Rgb
-from .taxonomy import FACADE_PARTS, Mask
+from .taxonomy import FACADE_PARTS, Mask, among
 from .weights import cache_folder
 
 log = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ class Prediction:
 
     @property
     def facade(self) -> NDArray[np.bool_]:
-        return np.isin(self.part, FACADE_PARTS)
+        return among(self.part, FACADE_PARTS)
 
 
 @dataclass(frozen=True, slots=True)

@@ -68,7 +68,7 @@ def _predict_video(segmenter: Any, path: Path, args: argparse.Namespace) -> dict
             maps = segmenter.predict(frame, args.side).maps
             if smoother:
                 maps = smoother(frame, maps)
-            writer.write(overlay(frame, maps, segmenter.info))
+            writer.write(overlay(frame, maps, segmenter.info, out=frame))
             summary = summarise(maps, states(maps, segmenter.info))
             soiled, unsure, count = soiled + summary.soiled_share, unsure + summary.unsure_share, count + 1
             if index % max(1, round(reader.fps)) == 0:

@@ -10,11 +10,30 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from .images import Rgb
 from .runtime import ModelInfo, Prediction
-from .taxonomy import ASSESSED_PARTS, FACADE_PARTS, PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part
+from .taxonomy import (
+    ASSESSED_PARTS,
+    FACADE_PARTS,
+    PART_COLOURS,
+    SOILED_COLOUR,
+    UNSURE_COLOUR,
+    Mask,
+    Part,
+    among,
+)
 
 SCHEMA_VERSION = "1.0"
 SMALLEST_REGION = 0.0002  # of the facade; anything smaller is counted in the totals but not listed
+# Colour and strength of undecided areas, dirty areas, and the outlines of windows and doors. Where two meet,
+# the later one is drawn.
+MARKS = (
+    (UNSURE_COLOUR, 110),
+    (SOILED_COLOUR, 150),
+    (PART_COLOURS[Part.WINDOW], 210),
+    (PART_COLOURS[Part.DOOR], 210),
+)
+STRIP = 128  # rows drawn at once
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,7 +72,7 @@ class States:
 
 def states(output: Prediction, info: ModelInfo) -> States:
     """Dirt between the two thresholds, or on a surface the model is unsure of, is flagged for a person."""
-    assessed = np.isin(output.part, ASSESSED_PARTS)
+    assessed = among(output.part, ASSESSED_PARTS)
     sure = output.confidence >= info.min_confidence
     soiled = assessed & sure & (output.soiling >= info.soiled_above)
     unsure = assessed & (output.soiling >= info.clean_below) & ~soiled
@@ -150,24 +169,38 @@ def image_report(
     }
 
 
-def overlay(image: NDArray[np.uint8], output: Prediction, info: ModelInfo) -> NDArray[np.uint8]:
-    """The photo with part outlines, dirt in red and undecided areas in amber."""
-    height, width = image.shape[:2]
+def _marks(output: Prediction, info: ModelInfo) -> tuple[Rgb, Mask]:
+    """The colour to draw on each pixel, and how strongly."""
     found = states(output, info)
-    small = output.part.shape
-    tint = np.zeros((*small, 3), np.uint8)
-    strength = np.zeros(small, np.uint8)
-    tint[found.unsure], strength[found.unsure] = UNSURE_COLOUR, 110
-    tint[found.soiled], strength[found.soiled] = SOILED_COLOUR, 150
+    drawn = np.maximum(found.unsure, 2 * found.soiled.astype(np.uint8))
     kernel = np.ones((3, 3), np.uint8)
-    for part in (Part.WINDOW, Part.DOOR):
-        edge = cv2.morphologyEx((output.part == part).astype(np.uint8), cv2.MORPH_GRADIENT, kernel) > 0
-        tint[edge], strength[edge] = PART_COLOURS[part], 210
-    size = (width, height)
-    if small != (height, width):
-        tint = np.asarray(cv2.resize(tint, size, interpolation=cv2.INTER_NEAREST), np.uint8)
-        strength = np.asarray(cv2.resize(strength, size, interpolation=cv2.INTER_LINEAR), np.uint8)
-    weight = cv2.merge([strength, strength, strength])
-    painted = cv2.multiply(tint, weight, scale=1 / 255)
-    kept = cv2.multiply(image, cv2.bitwise_not(weight), scale=1 / 255)
-    return np.asarray(cv2.add(painted, kept), np.uint8)
+    for number, part in ((3, Part.WINDOW), (4, Part.DOOR)):
+        shape = (output.part == part) * np.uint8(number)
+        drawn = np.maximum(drawn, cv2.morphologyEx(shape, cv2.MORPH_GRADIENT, kernel))
+    colours, strengths = np.zeros((256, 1, 3), np.uint8), np.zeros(256, np.uint8)
+    for number, (colour, strength) in enumerate(MARKS, 1):
+        colours[number], strengths[number] = colour, strength
+    tint = cv2.LUT(cv2.merge([drawn, drawn, drawn]), colours)
+    return np.asarray(tint, np.uint8), np.asarray(cv2.LUT(drawn, strengths), np.uint8)
+
+
+def overlay(image: Rgb, output: Prediction, info: ModelInfo, out: Rgb | None = None) -> Rgb:
+    """The photo with part outlines, dirt in red and undecided areas in amber.
+
+    ``out`` receives the picture and may be the photo itself. On video that saves the time to make room for a
+    new picture every frame.
+    """
+    height, width = image.shape[:2]
+    tint, strength = _marks(output, info)
+    if strength.shape != (height, width):
+        tint = np.asarray(cv2.resize(tint, (width, height), interpolation=cv2.INTER_NEAREST), np.uint8)
+        strength = np.asarray(cv2.resize(strength, (width, height), interpolation=cv2.INTER_LINEAR), np.uint8)
+    out = np.empty_like(image) if out is None else out
+    # Strips that fit into the processor's cache are done in less than half the time of the whole picture.
+    for top in range(0, height, STRIP):
+        rows = slice(top, top + STRIP)
+        weight = cv2.merge([strength[rows]] * 3)
+        painted = cv2.multiply(tint[rows], weight, scale=1 / 255)
+        kept = cv2.multiply(image[rows], cv2.bitwise_not(weight), scale=1 / 255)
+        cv2.add(painted, kept, dst=out[rows])
+    return out
