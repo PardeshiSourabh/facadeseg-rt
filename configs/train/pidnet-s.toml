@@ -1,6 +1,7 @@
-# A network built for real-time segmentation of streets, trained the same way as the default one.
+# A network built for real-time segmentation of streets, trained the same way as the released one.
 name = "pidnet-s"
 track = "releasable"
+teacher = "teacher"
 test = ["cmp"]
 seed = 1
 encoder = "pidnet-s"

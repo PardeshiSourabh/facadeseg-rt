@@ -1,5 +1,7 @@
-name = "baseline"
+# The released model. It also learns from what the teacher filled in.
+name = "small"
 track = "releasable"
+teacher = "teacher"
 test = ["cmp"]
 seed = 1
 encoder = "mobilenetv3_large_100.ra_in1k"
