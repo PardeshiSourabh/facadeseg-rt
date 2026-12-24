@@ -5,11 +5,11 @@ test = ["cmp"]
 seed = 1
 encoder = "vit_base_patch14_dinov2.lvd142m"
 width = 256
-steps = 8000
+steps = 4000
 batch = 12
 size = 644
 side = 1536
-check_every = 2000
+check_every = 1000
 
 [[sources]]
 name = "hznu"
