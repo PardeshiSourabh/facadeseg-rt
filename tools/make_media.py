@@ -15,8 +15,8 @@ from facadeseg_rt import FacadeSegmenter
 from facadeseg_rt.data.manifest import Record, read_manifest
 from facadeseg_rt.evaluate import run
 from facadeseg_rt.images import Rgb, read_rgb
-from facadeseg_rt.inspection import best_view, image_files, number_regions
-from facadeseg_rt.mapping import UNSEEN, View, build_map
+from facadeseg_rt.inspection import best_view, number_regions, read_views
+from facadeseg_rt.mapping import UNSEEN, build_map
 from facadeseg_rt.report import overlay, regions, states
 from facadeseg_rt.taxonomy import PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part
 from figures import INK, PAPER, beside, stacked, titled
@@ -55,12 +55,7 @@ def _scaled(image: Rgb, width: int) -> Image.Image:
 
 def make_demo(segmenter: FacadeSegmenter, photos: Path) -> None:
     """The flight photo by photo, beside the part of the finished map it has covered so far."""
-    info, views = segmenter.info, []
-    for path in image_files(photos):
-        image = read_rgb(path)
-        maps = segmenter.predict(image).maps
-        size = (maps.part.shape[1], maps.part.shape[0])
-        views.append(View(path.name, np.asarray(cv2.resize(image, size), np.uint8), maps))
+    info, views = segmenter.info, list(read_views(segmenter, photos))
     facade = build_map(views)
     ranked = regions(facade.maps, states(facade.maps, info))
     result = overlay(facade.image, facade.maps, info)

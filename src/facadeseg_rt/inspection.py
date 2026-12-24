@@ -33,7 +33,7 @@ def image_files(folder: Path) -> list[Path]:
     return files
 
 
-def _views(segmenter: FacadeSegmenter, source: Path, every: float) -> Iterator[View]:
+def read_views(segmenter: FacadeSegmenter, source: Path, every: float = 0.5) -> Iterator[View]:
     def view(name: str, image: Rgb, seconds: float | None) -> View:
         maps = segmenter.predict(image).maps
         height, width = maps.part.shape
@@ -81,7 +81,7 @@ def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 
     views: list[dict[str, Any]] = []
 
     def recorded() -> Iterator[View]:
-        for number, view in enumerate(_views(segmenter, source, every), 1):
+        for number, view in enumerate(read_views(segmenter, source, every), 1):
             shares = summarise(view.maps, states(view.maps, info))
             image = f"views/{number:04}.jpg"
             write_rgb(out / image, overlay(view.image, view.maps, info), 80)
