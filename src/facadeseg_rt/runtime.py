@@ -144,9 +144,14 @@ class Engine:
         options = ort.SessionOptions()
         options.log_severity_level = 3
 
+        # ONNX Runtime would round the bias values of an 8-bit model as well, which TensorRT cannot run.
+        skipped = ["WeightBiasQuantization"] if device == "tensorrt" else None
+
         def start(chosen: list[Any]) -> Any:
             # ONNX Runtime can fall back by itself, but prints internal errors to the screen when it does.
-            return ort.InferenceSession(str(weights), options, providers=chosen, enable_fallback=0)
+            return ort.InferenceSession(
+                str(weights), options, providers=chosen, enable_fallback=0, disabled_optimizers=skipped
+            )
 
         try:
             try:
