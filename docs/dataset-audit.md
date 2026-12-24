@@ -1,4 +1,4 @@
-# Dataset audit
+# Dataset Audit
 
 Checked on 2026-12-23. Licences were read on each publisher's own page or API. Counts, classes and
 sizes marked "measured" come from the downloaded files; everything else is the publisher's figure.
@@ -158,7 +158,7 @@ looks dirtier than the rest of its own photo. Three runs of 4,000 steps show the
 - Source: https://zenodo.org/records/11235637, MD5 matches.
 - 105 images at 2048x2048 with binary corrosion masks. Industrial steel, not facades.
 
-## Not usable
+## Not Usable
 
 - **Two Zenodo bridge sets** (19268973 and 22929277) state CC BY 4.0. The second says it is derived from
   dacl10k, and the first uses dacl10k's class names. dacl10k is CC BY-NC 4.0, so neither is treated as

@@ -1,4 +1,4 @@
-# Soiling labelling rules
+# Soiling Labelling Rules
 
 These rules apply to the hand-drawn soiling masks on photos of whole buildings from Hznu Facade, and on
 close-up drone photos from the BFDD test flight. Each photo gets one of three values per pixel: **soiled**,

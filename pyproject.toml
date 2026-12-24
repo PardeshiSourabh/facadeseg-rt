@@ -68,7 +68,8 @@ explicit = true
 path = "src/facadeseg_rt/version.py"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "configs", "README.md", "LICENSE", "THIRD_PARTY.md", "CHANGELOG.md"]
+# The leading slash matters: without it, files of the same name in other folders are packed too.
+include = ["/src", "/configs", "/LICENSE-WEIGHTS.md", "/THIRD_PARTY.md", "/CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
