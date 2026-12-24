@@ -76,10 +76,10 @@ export function ShareChart({
               </tr>
             </thead>
             <tbody>
-              {views.map((view) => (
+              {views.map((view, i) => (
                 <tr key={view.name}>
                   <th scope="row" className="text-left font-normal">
-                    {viewName(view)}
+                    {viewName(views, i)}
                   </th>
                   {SERIES.map(({ key }) => (
                     <td key={key} className="text-right">
@@ -165,7 +165,7 @@ export function ShareChart({
                     : { left: `calc(${x(hovered)}% + 8px)` }
                 }
               >
-                <div className="text-muted">{viewName(read)}</div>
+                <div className="text-muted">{viewName(views, hovered)}</div>
                 {SERIES.map(({ key, name, colour }) => (
                   <div key={key} className="flex items-center gap-1.5">
                     <span aria-hidden className="h-0.5 w-3" style={{ background: colour }} />

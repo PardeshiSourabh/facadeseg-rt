@@ -1,4 +1,6 @@
-import type { Region } from "@/generated/report";
+import type { Region, Report } from "@/generated/report";
+
+type Views = NonNullable<Report["views"]>;
 
 export function percent(share: number, digits = 1): string {
   return `${(share * 100).toFixed(digits)}%`;
@@ -14,9 +16,10 @@ export function clock(seconds: number): string {
   return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
 }
 
-/** Photos are known by their file name, video frames by their time. */
-export function viewName(view: { name: string; seconds: number | null }): string {
-  return view.seconds === null ? view.name : clock(view.seconds);
+/** Photos are counted in the order they were taken, video frames are known by their time. */
+export function viewName(views: Views, index: number): string {
+  const seconds = views[index]?.seconds ?? null;
+  return seconds === null ? `Photo ${index + 1}` : clock(seconds);
 }
 
 export function capital(text: string): string {

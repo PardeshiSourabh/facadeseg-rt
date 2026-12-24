@@ -15,7 +15,7 @@ const CELL = "px-2 py-1.5 whitespace-nowrap sm:px-3";
 
 export function CleaningList({ regions, views = [], selected, onSelect }: ListProps) {
   if (!regions.length) return <p className="p-3">No area is dirty enough to list.</p>;
-  const names = new Map(views.map((view) => [view.name, viewName(view)]));
+  const names = new Map(views.map((view, i) => [view.name, viewName(views, i)]));
   return (
     <div className="max-h-[60vh] min-h-0 grow overflow-auto xl:max-h-none">
       <table className="w-full border-collapse">

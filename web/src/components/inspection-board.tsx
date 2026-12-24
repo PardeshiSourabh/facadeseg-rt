@@ -86,8 +86,9 @@ export function InspectionBoard() {
               selected={selected}
               onSelect={select}
               outline={plan.views[current]?.outline ?? null}
-            />
-            <Legend layer={layer} />
+            >
+              <Legend layer={layer} />
+            </Stage>
           </Panel>
           <Panel title="Cleaning List" className="xl:col-span-4 xl:h-0 xl:min-h-full">
             <CleaningList regions={plan.regions} views={plan.views} selected={selected} onSelect={select} />
@@ -100,7 +101,8 @@ export function InspectionBoard() {
           <Panel title="Surfaces" className="xl:col-span-4">
             <SurfaceTable summary={plan.summary} />
             <p className="p-3 text-sm text-muted">
-              Windows are found but not judged, because no training data shows dirt on glass.
+              Windows are found but not judged, because no training data shows dirt on glass. Damage such as peeling
+              paint can be marked as dirty, so look at an area before you wash it.
             </p>
           </Panel>
         </div>

@@ -17,6 +17,7 @@ export function Replay({ views, current, onSeek, address }: Props) {
   const last = views.length - 1;
   const running = playing && current < last;
   const view = views[current]!;
+  const name = viewName(views, current);
 
   useEffect(() => {
     if (!running) return;
@@ -33,12 +34,11 @@ export function Replay({ views, current, onSeek, address }: Props) {
 
   return (
     <div className="grid gap-4 p-3 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className="flex aspect-[4/3] items-center justify-center bg-ground">
-        <img
-          src={address(view.image)}
-          alt={`View at ${viewName(view)} with dirt marked`}
-          className="max-h-full max-w-full"
-        />
+      <div>
+        <div className="flex aspect-[4/3] items-center justify-center bg-ground">
+          <img src={address(view.image)} alt={`${name} with dirt marked`} className="max-h-full max-w-full" />
+        </div>
+        {view.seconds === null && <p className="mt-1 text-sm break-all text-muted">{view.name}</p>}
       </div>
       <div className="flex min-w-0 flex-col justify-between gap-4">
         <ShareChart views={views} current={current} onSeek={onSeek} />
@@ -66,14 +66,14 @@ export function Replay({ views, current, onSeek, address }: Props) {
             </Slider.Track>
             <Slider.Thumb
               aria-label="View"
-              aria-valuetext={`${viewName(view)}, view ${current + 1} of ${views.length}`}
+              aria-valuetext={`${name}, view ${current + 1} of ${views.length}`}
               className="block size-5 border-2 border-focus bg-paper"
             />
           </Slider.Root>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums sm:grid-cols-4">
           {[
-            ["View", viewName(view)],
+            ["View", name],
             ["Dirty", percent(view.soiled_share)],
             ["Needs a Closer Look", percent(view.unsure_share)],
             ["On the Map", view.outline ? "Yes" : "No overlap"],

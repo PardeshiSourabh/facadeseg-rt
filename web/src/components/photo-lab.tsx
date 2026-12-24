@@ -119,8 +119,9 @@ export function PhotoLab() {
               regions={(report.regions ?? []).filter(({ rank }) => rank <= 20 || rank === selected)}
               selected={selected}
               onSelect={(rank) => setSelected(rank === selected ? null : rank)}
-            />
-            <Legend layer={layer} />
+            >
+              <Legend layer={layer} />
+            </Stage>
           </Panel>
           <div className="grid content-start gap-4 xl:col-span-4">
             <Panel title="Surfaces">

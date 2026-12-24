@@ -12,7 +12,9 @@ test("a listed area never reads as zero", () => {
   expect(areaShare(0.0123)).toBe("1.2%");
 });
 
-test("photos keep their name and video frames show their time", () => {
-  expect(viewName({ name: "a.jpg", seconds: null })).toBe("a.jpg");
-  expect(viewName({ name: "2.00s", seconds: 2 })).toBe("0:02.0");
+test("photos are counted and video frames show their time", () => {
+  const view = { image: "", soiled_share: 0, unsure_share: 0, outline: null };
+  const photos = ["a.jpg", "b.jpg"].map((name) => ({ ...view, name, seconds: null }));
+  expect(viewName(photos, 1)).toBe("Photo 2");
+  expect(viewName([{ ...view, name: "2.00s", seconds: 2 }], 0)).toBe("0:02.0");
 });

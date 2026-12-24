@@ -40,7 +40,7 @@ const CONTENT: Record<Layer, React.ReactNode> = {
 /** Every legend is laid out at once in one grid cell, so that switching layers never moves the page. */
 export function Legend({ layer }: { layer: Layer }) {
   return (
-    <div className="grid border-t border-line px-3 py-2 text-sm text-muted">
+    <div className="grid text-sm text-muted">
       {(Object.keys(CONTENT) as Layer[]).map((name) => (
         <div
           key={name}
