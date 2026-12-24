@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from threading import Lock
 from typing import Any
 
@@ -10,9 +10,10 @@ import cv2
 import numpy as np
 import torch
 from numpy.typing import NDArray
+from torch import Tensor
 
 from .images import Rgb
-from .runtime import Prediction
+from .runtime import Prediction, shrink, working_size
 from .taxonomy import Part
 
 PART_PROMPTS: dict[Part, tuple[str, ...]] = {
@@ -23,6 +24,8 @@ PART_PROMPTS: dict[Part, tuple[str, ...]] = {
     Part.OBSTRUCTION: ("tree", "car"),
 }
 DIRT_PROMPTS = ("dirt stain", "mold", "rust stain")
+LONGEST = 1344  # both models shrink larger pictures to about this size themselves
+SAME_AREA = 0.7  # overlap above which two boxes are taken for the same thing
 
 
 def _tiles(image: Rgb, grid: int) -> list[tuple[slice, slice]]:
@@ -36,11 +39,15 @@ def _tiles(image: Rgb, grid: int) -> list[tuple[slice, slice]]:
 
 
 class ClipSeg:
-    """CLIPSeg scores every pixel against every prompt. ``grid`` splits the photo so small parts are seen."""
+    """CLIPSeg scores every pixel against every prompt.
+
+    It looks at the photo in ``grid`` by ``grid`` pieces, or it misses most windows. Three scored best on
+    validation photos, out of one to four.
+    """
 
     name = "CLIPSeg"
 
-    def __init__(self, device: torch.device, grid: int = 1) -> None:
+    def __init__(self, device: torch.device, grid: int = 3) -> None:
         from transformers import CLIPSegForImageSegmentation, CLIPSegProcessor
 
         source = "CIDAS/clipseg-rd64-refined"
@@ -58,6 +65,7 @@ class ClipSeg:
         return np.asarray(logits.sigmoid().float().cpu().numpy(), np.float32)
 
     def __call__(self, image: Rgb) -> Prediction:
+        image = shrink(image, *working_size(image.shape[0], image.shape[1], LONGEST))
         height, width = image.shape[:2]
         scores = np.zeros((len(self.prompts), height, width), np.float32)
         for rows, columns in _tiles(image, self.grid):
@@ -82,7 +90,7 @@ class GroundedSam:
 
     name = "Grounding DINO + SAM 2.1"
 
-    def __init__(self, device: torch.device, grid: int = 1, box_threshold: float = 0.25) -> None:
+    def __init__(self, device: torch.device, box_threshold: float = 0.25) -> None:
         from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor, Sam2Model, Sam2Processor
 
         detector, cutter = "IDEA-Research/grounding-dino-tiny", "facebook/sam2.1-hiera-small"
@@ -90,13 +98,12 @@ class GroundedSam:
         self.find: Any = AutoModelForZeroShotObjectDetection.from_pretrained(detector).to(device).eval()
         self.cut_inputs: Any = Sam2Processor.from_pretrained(cutter)
         self.cut: Any = Sam2Model.from_pretrained(cutter).to(device).eval()
-        self.device, self.grid, self.box_threshold, self.lock = device, grid, box_threshold, Lock()
+        self.device, self.box_threshold, self.lock = device, box_threshold, Lock()
 
-    def _boxes(self, image: Rgb, words: Sequence[str]) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
+    def _boxes(self, image: Rgb, words: Sequence[str]) -> tuple[Tensor, Tensor]:
         text = ". ".join(words) + "."
         inputs = self.find_inputs(images=image, text=text, return_tensors="pt").to(self.device)
-        with torch.inference_mode():
-            found = self.find(**inputs)
+        found = self.find(**inputs)
         result = self.find_inputs.post_process_grounded_object_detection(
             found,
             inputs.input_ids,
@@ -104,39 +111,41 @@ class GroundedSam:
             text_threshold=0.2,
             target_sizes=[image.shape[:2]],
         )[0]
-        return result["boxes"].cpu().numpy(), result["scores"].cpu().numpy()
+        return result["boxes"].cpu(), result["scores"].cpu()
 
-    def _mask(self, image: Rgb, words: Sequence[str]) -> NDArray[np.float32]:
-        """For every pixel, the score of the best box whose cut-out covers it."""
-        out = np.zeros(image.shape[:2], np.float32)
-        boxes, scores = self._boxes(image, words)
+    def _cut(self, image: Rgb, boxes: Tensor) -> Iterator[NDArray[np.bool_]]:
         for start in range(0, len(boxes), 32):
-            some = boxes[start : start + 32]
-            inputs = self.cut_inputs(images=image, input_boxes=[some.tolist()], return_tensors="pt").to(
-                self.device
-            )
-            with torch.inference_mode():
-                masks = self.cut(**inputs, multimask_output=False).pred_masks
+            some = boxes[start : start + 32].tolist()
+            inputs = self.cut_inputs(images=image, input_boxes=[some], return_tensors="pt").to(self.device)
+            masks = self.cut(**inputs, multimask_output=False).pred_masks
             cut = self.cut_inputs.post_process_masks(masks.cpu(), inputs["original_sizes"].cpu())[0]
-            for mask, value in zip(cut[:, 0].numpy(), scores[start : start + 32], strict=True):
-                out = np.maximum(out, np.where(mask, value, 0)).astype(np.float32)
-        return out
+            yield from cut[:, 0].numpy()
 
+    @torch.inference_mode()
     def __call__(self, image: Rgb) -> Prediction:
-        order = (Part.WALL, Part.WINDOW, Part.DOOR, Part.OBSTRUCTION)
+        from torchvision.ops import nms
+
+        image = shrink(image, *working_size(image.shape[0], image.shape[1], LONGEST))
         part = np.zeros(image.shape[:2], np.uint8)
         confidence = np.full(image.shape[:2], 0.5, np.float32)
         soiling = np.zeros(image.shape[:2], np.float32)
         with self.lock:
-            for rows, columns in _tiles(image, self.grid):
-                piece = image[rows, columns]
-                # Later parts sit in front of earlier ones, as windows sit in walls.
-                for value in order:
-                    words = ("building",) if value is Part.WALL else PART_PROMPTS[value]
-                    score = self._mask(piece, words)
-                    part[rows, columns][score > 0] = value
-                    confidence[rows, columns][score > 0] = score[score > 0]
-                soiling[rows, columns] = self._mask(piece, DIRT_PROMPTS)
+            found = {
+                value: self._boxes(image, ("building",) if value is Part.WALL else PART_PROMPTS[value])
+                for value in (Part.WALL, Part.WINDOW, Part.DOOR, Part.OBSTRUCTION)
+            }
+            values = [value for value, (_, scores) in found.items() for _ in scores]
+            boxes, scores = (torch.cat(both) for both in zip(*found.values(), strict=True))
+            # Every prompt tends to find the whole building. Of boxes for one area, the best counts.
+            kept = nms(boxes, scores, SAME_AREA).tolist()
+            # Later parts sit in front of earlier ones, as windows sit in walls.
+            kept.sort(key=lambda i: (values[i], scores[i]))
+            for i, mask in zip(kept, self._cut(image, boxes[kept]), strict=True):
+                part[mask], confidence[mask] = values[i], scores[i]
+            boxes, scores = self._boxes(image, DIRT_PROMPTS)
+            order = scores.argsort()
+            for value, mask in zip(scores[order].tolist(), self._cut(image, boxes[order]), strict=True):
+                soiling[mask] = value
         return Prediction(part, confidence, soiling)
 
 
