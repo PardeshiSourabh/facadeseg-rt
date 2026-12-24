@@ -17,7 +17,15 @@ function count(length: number, holds: (i: number) => boolean): number {
   return total;
 }
 
-export function buildReport(source: string, maps: Maps, info: ModelInfo): { report: Report; marks: Marks } {
+type Size = { width: number; height: number };
+
+/** Places are given in pixels of the photo, which is larger or smaller than the maps. */
+export function buildReport(
+  source: string,
+  maps: Maps,
+  info: ModelInfo,
+  photo: Size,
+): { report: Report; marks: Marks } {
   const marks = marksOf(maps, info);
   const { part, state } = marks;
   const pixels = part.length;
@@ -44,8 +52,8 @@ export function buildReport(source: string, maps: Maps, info: ModelInfo): { repo
     report: {
       schema_version: "1.0",
       source,
-      width: maps.width,
-      height: maps.height,
+      width: photo.width,
+      height: photo.height,
       model: { version: info.version, track: info.track, licence: info.licence },
       thresholds: {
         soiled_above: info.soiled_above,
@@ -73,13 +81,19 @@ export function buildReport(source: string, maps: Maps, info: ModelInfo): { repo
             ]),
         ),
       },
-      regions: listRegions(maps, marks, facade),
+      regions: listRegions(maps, marks, facade, photo),
     },
   };
 }
 
-function listRegions(maps: Maps, marks: Marks, facade: number): Region[] {
+function scaledBox([left, top, right, bottom]: number[], across: number, down: number): Region["box"] {
+  const [x, y] = [Math.floor(left! * across), Math.floor(top! * down)];
+  return [x, y, Math.ceil(right! * across) - x, Math.ceil(bottom! * down) - y];
+}
+
+function listRegions(maps: Maps, marks: Marks, facade: number, photo: Size): Region[] {
   const { width, height } = maps;
+  const [across, down] = [photo.width / width, photo.height / height];
   const found: (Omit<Region, "rank" | "priority"> & { exact: number })[] = [];
   const smallest = Math.max(4, SMALLEST_REGION * facade);
   for (const entry of classes.parts.filter((candidate) => candidate.judged_for_dirt)) {
@@ -113,8 +127,8 @@ function listRegions(maps: Maps, marks: Marks, facade: number): Region[] {
       if (area >= smallest) {
         found.push({
           part: entry.name as Region["part"],
-          box: [left, top, right - left + 1, bottom - top + 1],
-          area_px: area,
+          box: scaledBox([left, top, right + 1, bottom + 1], across, down),
+          area_px: Math.max(Math.round(area * across * down), 1),
           share_of_facade: round(area / facade, 5),
           soiling: round(sum / area, 3),
           exact: sum / facade,

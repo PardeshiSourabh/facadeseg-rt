@@ -17,8 +17,8 @@
  "report": {
   "schema_version": "1.0",
   "source": "shared.jpg",
-  "width": 128,
-  "height": 96,
+  "width": 410,
+  "height": 300,
   "model": {
    "version": "0",
    "track": "releasable",
@@ -57,12 +57,12 @@
     "rank": 1,
     "part": "door",
     "box": [
-     77,
-     10,
-     28,
-     28
+     246,
+     31,
+     91,
+     88
     ],
-    "area_px": 455,
+    "area_px": 4554,
     "share_of_facade": 0.04019,
     "soiling": 0.771,
     "priority": 0.031
@@ -72,11 +72,11 @@
     "part": "door",
     "box": [
      0,
-     70,
-     26,
-     26
+     218,
+     84,
+     82
     ],
-    "area_px": 417,
+    "area_px": 4174,
     "share_of_facade": 0.03684,
     "soiling": 0.753,
     "priority": 0.02776
@@ -85,12 +85,12 @@
     "rank": 3,
     "part": "wall",
     "box": [
-     12,
+     38,
      0,
-     35,
-     26
+     113,
+     82
     ],
-    "area_px": 377,
+    "area_px": 3774,
     "share_of_facade": 0.0333,
     "soiling": 0.7,
     "priority": 0.02331
@@ -99,12 +99,12 @@
     "rank": 4,
     "part": "door",
     "box": [
-     43,
-     53,
-     33,
-     37
+     137,
+     165,
+     107,
+     117
     ],
-    "area_px": 350,
+    "area_px": 3503,
     "share_of_facade": 0.03092,
     "soiling": 0.706,
     "priority": 0.02182
@@ -113,12 +113,12 @@
     "rank": 5,
     "part": "wall",
     "box": [
-     94,
-     32,
-     32,
-     19
+     301,
+     100,
+     103,
+     60
     ],
-    "area_px": 349,
+    "area_px": 3493,
     "share_of_facade": 0.03083,
     "soiling": 0.694,
     "priority": 0.0214
@@ -127,12 +127,12 @@
     "rank": 6,
     "part": "wall",
     "box": [
-     83,
-     56,
-     21,
-     21
+     265,
+     175,
+     69,
+     66
     ],
-    "area_px": 294,
+    "area_px": 2943,
     "share_of_facade": 0.02597,
     "soiling": 0.722,
     "priority": 0.01876
@@ -141,12 +141,12 @@
     "rank": 7,
     "part": "door",
     "box": [
-     31,
-     32,
-     19,
-     14
+     99,
+     100,
+     62,
+     44
     ],
-    "area_px": 192,
+    "area_px": 1922,
     "share_of_facade": 0.01696,
     "soiling": 0.715,
     "priority": 0.01212
@@ -155,12 +155,12 @@
     "rank": 8,
     "part": "wall",
     "box": [
-     75,
+     240,
      0,
-     23,
-     9
+     74,
+     29
     ],
-    "area_px": 170,
+    "area_px": 1702,
     "share_of_facade": 0.01502,
     "soiling": 0.753,
     "priority": 0.0113
@@ -169,12 +169,12 @@
     "rank": 9,
     "part": "door",
     "box": [
-     6,
-     27,
-     10,
-     38
+     19,
+     84,
+     33,
+     120
     ],
-    "area_px": 157,
+    "area_px": 1572,
     "share_of_facade": 0.01387,
     "soiling": 0.654,
     "priority": 0.00906
@@ -183,12 +183,12 @@
     "rank": 10,
     "part": "wall",
     "box": [
-     70,
-     31,
-     23,
-     21
+     224,
+     96,
+     74,
+     67
     ],
-    "area_px": 113,
+    "area_px": 1131,
     "share_of_facade": 0.00998,
     "soiling": 0.646,
     "priority": 0.00645
@@ -198,11 +198,11 @@
     "part": "door",
     "box": [
      0,
-     6,
-     12,
-     16
+     18,
+     39,
+     51
     ],
-    "area_px": 87,
+    "area_px": 871,
     "share_of_facade": 0.00769,
     "soiling": 0.655,
     "priority": 0.00504
@@ -211,12 +211,12 @@
     "rank": 12,
     "part": "wall",
     "box": [
-     82,
-     85,
-     10,
-     11
+     262,
+     265,
+     33,
+     35
     ],
-    "area_px": 72,
+    "area_px": 721,
     "share_of_facade": 0.00636,
     "soiling": 0.645,
     "priority": 0.0041
@@ -225,12 +225,12 @@
     "rank": 13,
     "part": "wall",
     "box": [
-     27,
-     90,
-     11,
-     6
+     86,
+     281,
+     36,
+     19
     ],
-    "area_px": 56,
+    "area_px": 561,
     "share_of_facade": 0.00495,
     "soiling": 0.826,
     "priority": 0.00408
@@ -239,12 +239,12 @@
     "rank": 14,
     "part": "door",
     "box": [
-     30,
-     62,
-     10,
-     7
+     96,
+     193,
+     33,
+     23
     ],
-    "area_px": 51,
+    "area_px": 510,
     "share_of_facade": 0.00451,
     "soiling": 0.627,
     "priority": 0.00283
@@ -253,12 +253,12 @@
     "rank": 15,
     "part": "wall",
     "box": [
-     59,
-     47,
-     10,
-     10
+     188,
+     146,
+     34,
+     33
     ],
-    "area_px": 47,
+    "area_px": 470,
     "share_of_facade": 0.00415,
     "soiling": 0.63,
     "priority": 0.00261
@@ -267,12 +267,12 @@
     "rank": 16,
     "part": "door",
     "box": [
-     43,
-     70,
-     6,
-     9
+     137,
+     218,
+     20,
+     29
     ],
-    "area_px": 33,
+    "area_px": 330,
     "share_of_facade": 0.00292,
     "soiling": 0.634,
     "priority": 0.00185
@@ -281,12 +281,12 @@
     "rank": 17,
     "part": "door",
     "box": [
-     109,
-     2,
+     349,
      6,
-     10
+     20,
+     32
     ],
-    "area_px": 25,
+    "area_px": 250,
     "share_of_facade": 0.00221,
     "soiling": 0.649,
     "priority": 0.00143
@@ -295,12 +295,12 @@
     "rank": 18,
     "part": "wall",
     "box": [
-     57,
-     23,
-     6,
-     6
+     182,
+     71,
+     20,
+     20
     ],
-    "area_px": 19,
+    "area_px": 190,
     "share_of_facade": 0.00168,
     "soiling": 0.649,
     "priority": 0.00109
@@ -309,12 +309,12 @@
     "rank": 19,
     "part": "wall",
     "box": [
-     79,
-     58,
-     4,
-     7
+     253,
+     181,
+     13,
+     23
     ],
-    "area_px": 13,
+    "area_px": 130,
     "share_of_facade": 0.00115,
     "soiling": 0.624,
     "priority": 0.00072
@@ -323,12 +323,12 @@
     "rank": 20,
     "part": "wall",
     "box": [
-     116,
+     371,
      0,
-     2,
-     5
+     7,
+     16
     ],
-    "area_px": 6,
+    "area_px": 60,
     "share_of_facade": 0.00053,
     "soiling": 0.64,
     "priority": 0.00034

@@ -1,6 +1,7 @@
 import * as ort from "onnxruntime-web/wasm";
 import type { ModelInfo } from "@/generated/modelinfo";
 import type { FromWorker, ToWorker } from "@/lib/protocol";
+import { resize } from "@/lib/resize";
 
 const STRIDE = 32;
 let session: ort.InferenceSession | undefined;
@@ -49,17 +50,10 @@ function pixels(photo: ImageBitmap, side: number): { tensor: Float32Array; width
   const scale = side / Math.max(photo.width, photo.height);
   const fit = (length: number) => Math.max(STRIDE, Math.round((length * scale) / STRIDE) * STRIDE);
   const [width, height] = [fit(photo.width), fit(photo.height)];
-  const context = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true });
+  const context = new OffscreenCanvas(photo.width, photo.height).getContext("2d", { willReadFrequently: true });
   if (!context) throw new Error("This browser cannot read the photo's pixels.");
-  context.imageSmoothingQuality = "high";
-  context.drawImage(photo, 0, 0, width, height);
-  const { data } = context.getImageData(0, 0, width, height);
-  const plane = width * height;
-  const tensor = new Float32Array(3 * plane);
-  for (let i = 0; i < plane; i++) {
-    for (let channel = 0; channel < 3; channel++) tensor[channel * plane + i] = data[i * 4 + channel]!;
-  }
-  return { tensor, width, height };
+  context.drawImage(photo, 0, 0);
+  return { tensor: resize(context.getImageData(0, 0, photo.width, photo.height), width, height), width, height };
 }
 
 async function segment(id: number, photo: ImageBitmap) {

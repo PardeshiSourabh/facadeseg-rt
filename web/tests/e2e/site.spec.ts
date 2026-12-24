@@ -82,9 +82,14 @@ test("the browser gives the same answer as the Python package", async ({ page })
   const link = page.getByRole("link", { name: "Download the Report" });
   await expect(link).toBeVisible({ timeout: 60_000 });
   const report = JSON.parse(decodeURIComponent((await link.getAttribute("href"))!.split(",").slice(1).join(",")));
+  // Each side rounds colours in its own way while resizing, so a few pixels on the edge of an area can differ.
   for (const key of ["facade_share", "assessed_share", "soiled_share", "unsure_share"]) {
-    expect(Math.abs(report.summary[key] - expected.summary[key]), key).toBeLessThan(0.0003);
+    expect(Math.abs(report.summary[key] - expected.summary[key]), key).toBeLessThan(0.0005);
   }
+  expect([report.width, report.height]).toEqual([expected.width, expected.height]);
+  report.regions[0].box.forEach((value: number, i: number) => {
+    expect(Math.abs(value - expected.regions[0].box[i])).toBeLessThanOrEqual(0.01 * expected.width);
+  });
   expect(report.regions.map(({ part }: { part: string }) => part)).toEqual(
     expected.regions.map(({ part }: { part: string }) => part),
   );

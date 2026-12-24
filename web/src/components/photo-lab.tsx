@@ -38,8 +38,9 @@ export function PhotoLab() {
         const bitmap = await createImageBitmap(photo).catch(() => {
           throw new Error(`${name} is not a picture this browser can open.`);
         });
+        const size = { width: bitmap.width, height: bitmap.height };
         const { maps, milliseconds } = await segment(bitmap);
-        const { report, marks } = buildReport(name, maps, model.info);
+        const { report, marks } = buildReport(name, maps, model.info, size);
         setShown((before) => {
           if (before) URL.revokeObjectURL(before.image);
           return { image: URL.createObjectURL(photo), report, marks, milliseconds };

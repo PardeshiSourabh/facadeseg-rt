@@ -86,8 +86,20 @@ def test_overlay_only_changes_what_it_marks() -> None:
     assert not changed[:40].any() and not changed[50:].any()
 
 
+def test_places_are_given_in_pixels_of_the_photo() -> None:
+    output = wall_and_sky()
+    output.soiling[30:40, 10:30] = 0.9
+    small = image_report("a.jpg", output, INFO)
+    large = image_report("a.jpg", output, INFO, (250, 400))
+    assert (large["width"], large["height"]) == (400, 250)
+    assert large["regions"][0]["box"] == (40, 75, 80, 25)
+    assert large["regions"][0]["area_px"] == 10 * small["regions"][0]["area_px"]
+    assert large["summary"] == small["summary"]
+
+
 # The web app repeats this logic in TypeScript. Both are tested against the same file.
 SHARED = Path(__file__).parent / "fixtures" / "report.json"
+PHOTO = (300, 410)  # height and width, a little wider than the maps so that no side is a round multiple
 
 
 def write_shared_fixture() -> None:
@@ -101,7 +113,7 @@ def write_shared_fixture() -> None:
     maps = {"part": field(9) // 52, "confidence": 255 - field(6) // 2, "soiling": field(4)}
     stored = {name: base64.b64encode(m.tobytes()).decode() for name, m in maps.items()}
     size = {"width": 128, "height": 96}
-    report = image_report("shared.jpg", decode({**size, **stored}), INFO)
+    report = image_report("shared.jpg", decode({**size, **stored}), INFO, PHOTO)
     SHARED.parent.mkdir(exist_ok=True)
     SHARED.write_text(json.dumps({**size, "info": asdict(INFO), **stored, "report": report}, indent=1) + "\n")
 
@@ -116,7 +128,7 @@ def decode(raw: dict) -> Prediction:
 
 def test_report_matches_the_fixture_shared_with_the_web_app() -> None:
     shared = json.loads(SHARED.read_text())
-    report = json.loads(json.dumps(image_report("shared.jpg", decode(shared), INFO)))
+    report = json.loads(json.dumps(image_report("shared.jpg", decode(shared), INFO, PHOTO)))
     assert report == shared["report"]
     assert len(report["regions"]) > 5
 

@@ -82,8 +82,8 @@ class FacadeResult:
     def report(self) -> dict[str, Any]:
         """The JSON report: totals and dirty regions in image pixels."""
         if self._report is None:
-            full = self.maps.resized(self.image.shape[0], self.image.shape[1])
-            self._report = image_report(self.source, full, self.info)
+            height, width = self.image.shape[:2]
+            self._report = image_report(self.source, self.maps, self.info, (height, width))
         return self._report
 
     def overlay(self) -> Rgb:

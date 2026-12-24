@@ -20,6 +20,7 @@ test("the browser writes the same report as the Python package", () => {
       soiling: Float32Array.from(bytes("soiling"), (value) => value / 255),
     },
     shared.info as ModelInfo,
+    { width: shared.report.width, height: shared.report.height },
   );
   const { regions, ...rest } = report;
   const { regions: wanted, ...wantedRest } = shared.report;

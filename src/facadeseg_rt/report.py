@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+import math
+from dataclasses import asdict, dataclass, replace
 from typing import Any
 
 import cv2
@@ -111,6 +112,14 @@ def regions(output: Prediction, found: States, limit: int = 200) -> list[Region]
     ]
 
 
+def _scaled(region: Region, across: float, down: float) -> Region:
+    left, top, width, height = region.box
+    right, bottom = math.ceil((left + width) * across), math.ceil((top + height) * down)
+    left, top = math.floor(left * across), math.floor(top * down)
+    area = math.floor(region.area_px * across * down + 0.5)
+    return replace(region, box=(left, top, right - left, bottom - top), area_px=max(area, 1))
+
+
 def about(info: ModelInfo) -> dict[str, Any]:
     """The part of every report that says which model made it and how it decided."""
     return {
@@ -123,9 +132,13 @@ def about(info: ModelInfo) -> dict[str, Any]:
     }
 
 
-def image_report(name: str, output: Prediction, info: ModelInfo) -> dict[str, Any]:
+def image_report(
+    name: str, output: Prediction, info: ModelInfo, size: tuple[int, int] | None = None
+) -> dict[str, Any]:
+    """Places are given in pixels of the photo, whose height and width are ``size``."""
     found = states(output, info)
-    height, width = output.part.shape
+    rows, columns = output.part.shape
+    height, width = size or (rows, columns)
     return {
         "schema_version": SCHEMA_VERSION,
         "source": name,
@@ -133,7 +146,7 @@ def image_report(name: str, output: Prediction, info: ModelInfo) -> dict[str, An
         "height": height,
         **about(info),
         "summary": asdict(summarise(output, found)),
-        "regions": [asdict(r) for r in regions(output, found)],
+        "regions": [asdict(_scaled(r, width / columns, height / rows)) for r in regions(output, found)],
     }
 
 
