@@ -4,3 +4,4 @@ out
 .next
 package-lock.json
 testdata
+test-results

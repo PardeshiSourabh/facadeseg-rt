@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
+import type { Report } from "@/generated/report";
 
 // The site must be built with data first: tools/web_assets.py writes what the Python package says about the sample.
-const expected = JSON.parse(readFileSync("out/data/sample.json", "utf8"));
+const expected: Report = JSON.parse(readFileSync("out/data/sample.json", "utf8"));
 
 test.beforeEach(async ({ page, baseURL }) => {
   page.on("pageerror", (error) => {
@@ -81,21 +82,35 @@ test("the browser gives the same answer as the Python package", async ({ page })
   await page.getByRole("button", { name: "Use the Sample" }).click();
   const link = page.getByRole("link", { name: "Download the Report" });
   await expect(link).toBeVisible({ timeout: 60_000 });
-  const report = JSON.parse(decodeURIComponent((await link.getAttribute("href"))!.split(",").slice(1).join(",")));
+  const report: Report = JSON.parse(
+    decodeURIComponent((await link.getAttribute("href"))!.split(",").slice(1).join(",")),
+  );
   // Each side rounds colours in its own way while resizing, so a few pixels on the edge of an area can differ.
-  for (const key of ["facade_share", "assessed_share", "soiled_share", "unsure_share"]) {
-    expect(Math.abs(report.summary[key] - expected.summary[key]), key).toBeLessThan(0.0005);
+  for (const key of ["facade_share", "assessed_share", "soiled_share", "unsure_share"] as const) {
+    expect(Math.abs(report.summary[key]! - expected.summary[key]!), key).toBeLessThan(0.0005);
   }
   expect([report.width, report.height]).toEqual([expected.width, expected.height]);
-  report.regions[0].box.forEach((value: number, i: number) => {
-    expect(Math.abs(value - expected.regions[0].box[i])).toBeLessThanOrEqual(0.01 * expected.width);
-  });
-  expect(report.regions.map(({ part }: { part: string }) => part)).toEqual(
-    expected.regions.map(({ part }: { part: string }) => part),
-  );
+  // A spot at the smallest size that is listed can fall on either side of it, so only larger areas have to match.
+  const large = expected.regions!.filter(({ share_of_facade }) => share_of_facade > 0.001);
+  for (const { rank, part, box } of large) {
+    const same = report.regions!.filter(
+      (r) => r.part === part && r.box.every((v, i) => Math.abs(v - box[i]!) <= 0.01 * expected.width!),
+    );
+    expect(same.length, `area ${rank}`).toBeGreaterThan(0);
+  }
   // With nothing dirty and nothing undecided in the sample, the comparison would prove little.
+  expect(large.length).toBeGreaterThan(0);
   expect(expected.summary.soiled_share).toBeGreaterThan(0.02);
   expect(expected.summary.unsure_share).toBeGreaterThan(0.005);
+  expect(await sideways(page)).toBe(0);
+});
+
+test("the evidence page shows every table and fits the screen", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Evidence" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Evidence");
+  const tables: { title: string }[] = Object.values(JSON.parse(readFileSync("src/generated/evidence.json", "utf8")));
+  for (const { title } of tables) await expect(page.getByRole("table", { name: title, exact: true })).toBeVisible();
   expect(await sideways(page)).toBe(0);
 });
 

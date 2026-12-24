@@ -7,6 +7,7 @@ import { REPOSITORY } from "@/lib/site";
 const PAGES = [
   { href: "/", name: "Inspection" },
   { href: "/try/", name: "Try a Photo" },
+  { href: "/evidence/", name: "Evidence" },
 ] as const;
 
 export function Header() {
