@@ -91,7 +91,7 @@ def score(
                         (s & counted & t).sum()
                         for s in (found.soiled, found.unsure, ~(found.soiled | found.unsure))
                     ]
-                    for t in (dirty, clean)
+                    for t in (dirty, clean, soiling == IGNORE)
                 ],
                 np.int64,
             )
@@ -247,14 +247,25 @@ def _dirt_only(scores: Sequence[ImageScore], recall: float, threshold: float) ->
 
 
 def _shown(scores: Sequence[ImageScore]) -> dict[str, Any]:
-    """What becomes of truly dirty and truly clean pixels in the output a user sees."""
+    """What becomes of dirty, clean and all other pixels in the output a user sees.
+
+    The others are left out of every score. In BFDD they are damage, such as cracks and peeling paint. How
+    much of it is reported as dirt matters to a cleaning crew all the same.
+    """
     total = np.sum([s.shown for s in scores if s.shown is not None], axis=0)
     names = ("reported_dirty", "flagged_unsure", "not_reported")
-    return {
+    kinds = ("dirty_pixels", "clean_pixels", "other_pixels")
+    shares: dict[str, Any] = {
         kind: {name: _round(int(v) / int(row.sum())) for name, v in zip(names, row, strict=True)}
-        for kind, row in zip(("dirty_pixels", "clean_pixels"), total, strict=True)
+        for kind, row in zip(kinds, total, strict=True)
         if row.sum()
     }
+    marked = total[:, 0]
+    if marked.any():
+        shares["reported_dirty_consists_of"] = {
+            kind: _round(int(v) / int(marked.sum())) for kind, v in zip(kinds, marked, strict=True)
+        }
+    return shares
 
 
 def evaluate(

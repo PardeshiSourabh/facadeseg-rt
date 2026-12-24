@@ -83,6 +83,21 @@ def test_shown_output_follows_the_predicted_part() -> None:
     shown = _shown([score(prediction, record(), None, truth, INFO)])
     assert shown["dirty_pixels"] == {"reported_dirty": 0.5, "flagged_unsure": 0.0, "not_reported": 0.5}
     assert shown["clean_pixels"]["reported_dirty"] == 1.0
+    assert "other_pixels" not in shown
+
+
+def test_damage_reported_as_dirt_is_counted_apart() -> None:
+    truth = np.full((40, 40), IGNORE, np.uint8)
+    truth[:10], truth[10:20] = Soiling.SOILED, Soiling.CLEAN
+    likelihood = np.zeros((40, 40))
+    likelihood[:5], likelihood[20:35] = 0.9, 0.9
+    shown = _shown([score(output(likelihood), record(), None, truth, INFO)])
+    assert shown["other_pixels"]["reported_dirty"] == 0.75
+    assert shown["reported_dirty_consists_of"] == {
+        "dirty_pixels": 0.25,
+        "clean_pixels": 0.0,
+        "other_pixels": 0.75,
+    }
 
 
 def test_ranking() -> None:
