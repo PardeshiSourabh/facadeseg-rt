@@ -23,25 +23,29 @@ def paint(image: Rgb, marks: Sequence[tuple[NDArray[np.bool_], Colour]]) -> Rgb:
 
 
 def titled(image: Rgb, title: str, height: int, keys: Sequence[tuple[Colour, str]] = ()) -> Rgb:
-    """The picture at the given height, with a title and colour keys in a strip underneath."""
+    """The picture at the given height, above a title and colour keys on as many lines as they need."""
     width, size = round(image.shape[1] * height / image.shape[0]), round(height / 18)
-    sheet = Image.new("RGB", (width, height + 2 * size), PAPER)
+    line, half, font = 2 * size, round(0.4 * size), ImageFont.load_default(size=size)
+    sheet = Image.new("RGB", (width, height + (1 + len(keys)) * line), PAPER)
     sheet.paste(Image.fromarray(image).resize((width, height), Image.Resampling.LANCZOS))
-    draw, font, x = ImageDraw.Draw(sheet), ImageFont.load_default(size=size), 2.0
-    middle, half = height + size, round(0.4 * size)
-    if title:
-        draw.text((x, middle), title, INK, font, "lm")
-        x += draw.textlength(title, font) + size
+    draw, x, middle = ImageDraw.Draw(sheet), 2.0, height + size
+    draw.text((x, middle), title, INK, font, "lm")
+    x += draw.textlength(title, font) + size
     for colour, name in keys:
+        needed = 2.8 * half + draw.textlength(name, font)
+        if x + needed > width:
+            x, middle = 2.0, middle + line
         draw.rectangle((x, middle - half, x + 2 * half, middle + half), colour)
         draw.text((x + 2.8 * half, middle), name, INK, font, "lm")
-        x += 2.8 * half + draw.textlength(name, font) + 0.8 * size
-    return np.asarray(sheet)
+        x += needed + 0.8 * size
+    return np.asarray(sheet.crop((0, 0, width, middle + size)))
 
 
 def beside(panels: Sequence[Rgb]) -> Rgb:
-    gap = np.full((panels[0].shape[0], GAP, 3), PAPER, np.uint8)
-    return np.hstack([p for panel in panels for p in (panel, gap)][:-1])
+    tall = max(panel.shape[0] for panel in panels)
+    gap = np.full((tall, GAP, 3), PAPER, np.uint8)
+    even = [np.pad(p, ((0, tall - p.shape[0]), (0, 0), (0, 0)), constant_values=255) for p in panels]
+    return np.hstack([p for panel in even for p in (panel, gap)][:-1])
 
 
 def stacked(rows: Sequence[Rgb]) -> Rgb:

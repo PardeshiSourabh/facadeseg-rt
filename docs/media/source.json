@@ -1,0 +1,65 @@
+{
+  "model": "0.1.0",
+  "photos": {
+    "demo.webp": [
+      "DJI_20250626183307_0064",
+      "DJI_20250626183313_0065",
+      "DJI_20250626183316_0066",
+      "DJI_20250626183320_0067",
+      "DJI_20250626183323_0068",
+      "DJI_20250626183326_0069",
+      "DJI_20250626183333_0070",
+      "DJI_20250626183336_0071",
+      "DJI_20250626183342_0072",
+      "DJI_20250626183347_0073",
+      "DJI_20250626183351_0074",
+      "DJI_20250626183358_0075",
+      "DJI_20250626183403_0076",
+      "DJI_20250626183410_0077",
+      "DJI_20250626183416_0078",
+      "DJI_20250626183429_0079",
+      "DJI_20250626183446_0080",
+      "DJI_20250626183502_0081",
+      "DJI_20250626183605_0082",
+      "DJI_20250626183612_0083",
+      "DJI_20250626183615_0084",
+      "DJI_20250626183633_0085"
+    ],
+    "result.jpg": [
+      "DJI_20250626183307_0064"
+    ],
+    "worst-soiling.jpg": [
+      "bfdd/DJI_20250626185057_0023",
+      "bfdd/DJI_20250626185359_0046",
+      "bfdd/DJI_20250626185419_0051"
+    ],
+    "examples.jpg": [
+      "bfdd/DJI_20250626185220_0028",
+      "bfdd/DJI_20250626190157_0105",
+      "bfdd/DJI_20250626182643_0032"
+    ],
+    "worst-parts.jpg": [
+      "hznu/c_0019",
+      "hznu/c_0109",
+      "hznu/c_0074"
+    ],
+    "disagreements.jpg": [
+      "bfdd/DJI_20250626182618_0030",
+      "bfdd/DJI_20250626183612_0083",
+      "bfdd/DJI_20250626182554_0026",
+      "bfdd/DJI_20250626183615_0084",
+      "bfdd/DJI_20250626184031_0108",
+      "bfdd/DJI_20250626183605_0082",
+      "bfdd/DJI_20250626183633_0085",
+      "bfdd/DJI_20250626182610_0029"
+    ]
+  },
+  "photos_from": {
+    "demo.webp": "BFDD by Lai Wei, Hong Huang, Xiang Nie and Qian Wang, CC BY 4.0, https://doi.org/10.17632/9ych7czvyg.1",
+    "result.jpg": "BFDD by Lai Wei, Hong Huang, Xiang Nie and Qian Wang, CC BY 4.0, https://doi.org/10.17632/9ych7czvyg.1",
+    "worst-soiling.jpg": "BFDD by Lai Wei, Hong Huang, Xiang Nie and Qian Wang, CC BY 4.0, https://doi.org/10.17632/9ych7czvyg.1",
+    "examples.jpg": "BFDD by Lai Wei, Hong Huang, Xiang Nie and Qian Wang, CC BY 4.0, https://doi.org/10.17632/9ych7czvyg.1",
+    "worst-parts.jpg": "Hznu Facade by Shuchang Xu, Fan Wu, Junjie Cheng and Wenzhen Yang, CC BY 4.0, https://doi.org/10.1016/j.dib.2025.111950",
+    "disagreements.jpg": "BFDD by Lai Wei, Hong Huang, Xiang Nie and Qian Wang, CC BY 4.0, https://doi.org/10.17632/9ych7czvyg.1"
+  }
+}

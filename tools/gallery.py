@@ -6,12 +6,13 @@ import argparse
 from collections.abc import Sequence
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from facadeseg_rt.data.manifest import Record, read_manifest
 from facadeseg_rt.evaluate import ImageScore, run, soiled_iou
 from facadeseg_rt.images import Rgb, read_mask, read_rgb, write_rgb
-from facadeseg_rt.metrics import class_scores
+from facadeseg_rt.metrics import BINS, class_scores
 from facadeseg_rt.report import states
 from facadeseg_rt.runtime import Engine
 from facadeseg_rt.taxonomy import IGNORE, PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part, Soiling
@@ -19,19 +20,22 @@ from figures import beside, paint, titled
 
 HEIGHT = 400
 MISSED = PART_COLOURS[Part.WINDOW]
+DAMAGE = (35, 39, 46)  # peeling, erosion and cracks, which count neither for nor against a model
 
 
 def rank(scores: Sequence[ImageScore], task: str, threshold: float) -> list[tuple[float, str]]:
-    """Overlap with the label and the photo's name, worst first. Photos without labelled dirt are left out."""
+    """Overlap with the label and the photo's name, worst first. Photos without labelled dirt are left out.
 
-    def value(score: ImageScore) -> float:
-        if task == "parts" and score.parts is not None:
-            return class_scores(score.parts).mean_iou
-        if task == "soiling" and score.soiled is not None and score.clean is not None and score.soiled.any():
-            return soiled_iou(np.stack([score.soiled, score.clean]), threshold)
-        return float("nan")
-
-    return sorted((v, s.id) for s in scores if not np.isnan(v := value(s)))
+    Many photos can share an overlap of zero. Among those, the one with the most wrong pixels is the worst.
+    """
+    cut, found = round(threshold * BINS), []
+    for s in scores:
+        if task == "parts" and s.parts is not None:
+            found.append((class_scores(s.parts).mean_iou, int(np.trace(s.parts) - s.parts.sum()), s.id))
+        if task == "soiling" and s.soiled is not None and s.clean is not None and s.soiled.any():
+            wrong = int(s.soiled[:cut].sum() + s.clean[cut:].sum())
+            found.append((soiled_iou(np.stack([s.soiled, s.clean]), threshold), -wrong, s.id))
+    return [(overlap, name) for overlap, _, name in sorted(found)]
 
 
 def draw(record: Record, root: Path, engine: Engine, task: str, title: str) -> Rgb:
@@ -45,21 +49,50 @@ def draw(record: Record, root: Path, engine: Engine, task: str, title: str) -> R
             for mask in (truth, maps.part)
         )
         keys = [(colour, part.name.lower()) for part, colour in PART_COLOURS.items()]
+        label_keys = []
     else:
-        said, dirty = states(maps, engine.info).soiled, truth == Soiling.SOILED
-        label = paint(image, [(dirty, SOILED_COLOUR)])
-        wrong = said & ~dirty & (truth != IGNORE)
+        said, dirty, damaged = states(maps, engine.info).soiled, truth == Soiling.SOILED, truth == IGNORE
+        label = paint(image, [(dirty, SOILED_COLOUR), (damaged, DAMAGE)])
         answer = paint(
-            image, [(said & dirty, SOILED_COLOUR), (wrong, UNSURE_COLOUR), (dirty & ~said, MISSED)]
+            image,
+            [
+                (said & dirty, SOILED_COLOUR),
+                (said & (truth == Soiling.CLEAN), UNSURE_COLOUR),
+                (said & damaged, DAMAGE),
+                (dirty & ~said, MISSED),
+            ],
         )
-        keys = [(SOILED_COLOUR, "found"), (UNSURE_COLOUR, "not in the label"), (MISSED, "missed")]
+        label_keys = [(SOILED_COLOUR, "dirt"), (DAMAGE, "damage")]
+        keys = [(SOILED_COLOUR, "found"), (MISSED, "missed"), (UNSURE_COLOUR, "not in the label")]
     return beside(
         [
             titled(image, title, HEIGHT),
-            titled(label, "Published Label", HEIGHT),
+            titled(label, "Label", HEIGHT, label_keys),
             titled(answer, "Model", HEIGHT, keys),
         ]
     )
+
+
+def largest_false_alarms(
+    records: Sequence[Record], root: Path, engine: Engine, count: int
+) -> list[tuple[float, str, tuple[int, int, int, int]]]:
+    """The largest areas marked as dirty where the label says clean, at most one per photo.
+
+    Returns the share of the photo, the photo's name and a box around the area.
+    """
+    found = []
+    for record in records:
+        image, truth = read_rgb(root / record.image), read_mask(root / str(record.soiling))
+        said = states(engine.predict(image).resized(*truth.shape), engine.info).soiled
+        # Thin links between separate spots are cut first.
+        wrong = cv2.morphologyEx(
+            (said & (truth == Soiling.CLEAN)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)
+        )
+        _, _, stats, _ = cv2.connectedComponentsWithStats(wrong, connectivity=8)
+        if len(stats) > 1:
+            left, top, width, height, area = (int(v) for v in max(stats[1:], key=lambda s: s[4]))
+            found.append((area / truth.size, record.id, (left, top, width, height)))
+    return sorted(found, reverse=True)[:count]
 
 
 def main() -> None:
