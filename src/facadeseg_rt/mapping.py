@@ -16,11 +16,15 @@ from .runtime import Prediction
 from .taxonomy import FACADE_PARTS, Mask, Part
 
 Matrix = NDArray[np.float64]
+Grey = NDArray[np.uint8]
 LARGEST_MAP = 20_000_000  # pixels, which bounds the memory used at about 0.8 GB
 # What is summed for every map pixel: colour, dirt score, weight, then one vote per class.
 COLOUR, DIRT, WEIGHT, VOTES = slice(0, 3), 3, 4, slice(5, 5 + len(Part))
 UNSEEN = 235  # light grey where no view reached
 ROOM = 256  # spare pixels added on a side that has to grow, so that it does not grow for every view
+GAP = 24  # pixels between groups of views that do not overlap
+OPEN = 4  # groups that a new view is compared with
+ALIKE = 0.3  # true overlaps in drone photos and videos scored 0.33 or more, false ones 0.15 or less
 
 
 @dataclass(slots=True)
@@ -35,36 +39,70 @@ class View:
 
 @dataclass(slots=True)
 class FacadeMap:
-    """``outlines`` holds the four corners of every view that was placed, in map pixels."""
+    """``outlines`` holds the four corners of every view that was placed, in map pixels.
+
+    Views of one group overlap each other. Separate groups lie side by side.
+    """
 
     image: Rgb
     maps: Prediction
     outlines: dict[str, list[list[float]]]
     skipped: list[str]
+    groups: int = 1
 
 
-def _features(image: Rgb) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
-    points, descriptors = cv2.SIFT.create(3000).detectAndCompute(
-        cv2.cvtColor(image, cv2.COLOR_RGB2GRAY), None
-    )
+@dataclass(frozen=True, slots=True)
+class Details:
+    """What is needed to find the same place in another view."""
+
+    grey: Grey
+    points: NDArray[np.float32]
+    descriptors: NDArray[np.float32]
+
+
+def _details(image: Rgb) -> Details:
+    grey = np.asarray(cv2.cvtColor(image, cv2.COLOR_RGB2GRAY), np.uint8)
+    points, descriptors = cv2.SIFT.create(3000).detectAndCompute(grey, None)
     if descriptors is None:
-        return np.zeros((0, 2), np.float32), np.zeros((0, 128), np.float32)
-    return np.array([p.pt for p in points], np.float32), np.asarray(descriptors, np.float32)
+        return Details(grey, np.zeros((0, 2), np.float32), np.zeros((0, 128), np.float32))
+    return Details(grey, np.array([p.pt for p in points], np.float32), np.asarray(descriptors, np.float32))
 
 
-def _align(new: tuple[NDArray[np.float32], ...], old: tuple[NDArray[np.float32], ...]) -> Matrix | None:
+def _align(new: Details, old: Details) -> Matrix | None:
     """Homography from the new view to an old one. A facade is flat, so one transform fits all of it."""
-    if min(len(new[0]), len(old[0])) < 20:
+    if min(len(new.points), len(old.points)) < 20:
         return None
-    pairs = cv2.BFMatcher().knnMatch(new[1], old[1], k=2)
+    pairs = cv2.BFMatcher().knnMatch(new.descriptors, old.descriptors, k=2)
     good = [m[0] for m in pairs if len(m) == 2 and m[0].distance < 0.7 * m[1].distance]
     if len(good) < 20:
         return None
-    source, target = new[0][[m.queryIdx for m in good]], old[0][[m.trainIdx for m in good]]
+    source, target = new.points[[m.queryIdx for m in good]], old.points[[m.trainIdx for m in good]]
     matrix, inliers = cv2.findHomography(source, target, cv2.RANSAC, 4.0)
     if matrix is None or inliers.sum() < max(20, 0.35 * len(good)):
         return None
-    return np.asarray(matrix, np.float64)
+    found = np.asarray(matrix, np.float64)
+    return found if _likeness(new.grey, old.grey, found) >= ALIKE else None
+
+
+def _likeness(new: Grey, old: Grey, step: Matrix) -> float:
+    """How well small details match where the two views overlap, from -1 to 1.
+
+    Single points are not enough. Two different stretches of wall below the same row of windows or solar
+    panels have plenty of them in common.
+    """
+    size = (old.shape[1], old.shape[0])
+    moved = cv2.warpPerspective(new.astype(np.float32), step, size)
+    inside = cv2.warpPerspective(np.ones_like(new), step, size, flags=cv2.INTER_NEAREST)
+    shared = cv2.erode(inside, np.ones((15, 15), np.uint8), borderValue=0) > 0
+    if shared.mean() < 0.02:
+        return 0.0
+    both = [
+        (cv2.GaussianBlur(x, (0, 0), 2) - cv2.GaussianBlur(x, (0, 0), 12))[shared]
+        for x in (moved, old.astype(np.float32))
+    ]
+    if min(float(x.std()) for x in both) < 1e-3:
+        return 0.0
+    return float(np.corrcoef(*both)[0, 1])
 
 
 def _corners(matrix: Matrix, width: int, height: int) -> NDArray[np.float64]:
@@ -173,36 +211,111 @@ def _move(x: float, y: float) -> Matrix:
     return np.array([[1, 0, x], [0, 1, y], [0, 0, 1]], np.float64)
 
 
-def build_map(views: Iterable[View]) -> FacadeMap:
-    """Place every view that overlaps one of the last few. Views that fit nowhere are listed as skipped."""
-    canvas = _Canvas()
-    recent: deque[tuple[Matrix, tuple[NDArray[np.float32], ...]]] = deque(maxlen=6)
-    placed: dict[str, tuple[Matrix, int, int]] = {}
-    skipped = []
-    for view in views:
-        features = _features(view.image)
+class _Group:
+    """Views that overlap each other, drawn on one canvas."""
+
+    def __init__(self, number: int, first: View, details: Details) -> None:
+        self.number, self.filmed = number, first.seconds is not None
+        self.canvas = _Canvas()
+        self.recent: deque[tuple[Matrix, Details]] = deque(maxlen=6)
+        self.placed: dict[str, tuple[Matrix, int, int]] = {}
+        self._add(first, details, np.eye(3))
+
+    def _add(self, view: View, details: Details, matrix: Matrix) -> None:
+        self.canvas.add(view, matrix)
+        self.recent.append((matrix, details))
+        self.placed[view.name] = (matrix, view.image.shape[1], view.image.shape[0])
+
+    def join(self, view: View, details: Details) -> bool:
+        """Add the view if it overlaps one of the last few."""
         height, width = view.image.shape[:2]
-        matrix = None if placed else np.eye(3)
-        for base, known in reversed(recent):
-            step = _align(features, known)
+        for base, known in reversed(self.recent):
+            step = _align(details, known)
             if step is None:
                 continue
-            candidate = base @ step
-            candidate /= candidate[2, 2]
-            if _plausible(step, candidate, width, height):
-                matrix = candidate
-                break
-        if matrix is None:
-            skipped.append(view.name)
-            continue
-        canvas.add(view, matrix)
-        recent.append((matrix, features))
-        placed[view.name] = (matrix, width, height)
-    if not placed:
+            matrix = base @ step
+            matrix /= matrix[2, 2]
+            if _plausible(step, matrix, width, height):
+                self._add(view, details, matrix)
+                return True
+        return False
+
+    def finish(self) -> FacadeMap:
+        image, maps = self.canvas.finish()
+        outlines = {
+            name: _corners(self.canvas.place @ matrix, width, height).tolist()
+            for name, (matrix, width, height) in self.placed.items()
+        }
+        return FacadeMap(image, maps, outlines, [])
+
+
+def _shrunk(piece: FacadeMap, factor: float) -> FacadeMap:
+    height, width = (max(1, round(v * factor)) for v in piece.image.shape[:2])
+    image = cv2.resize(piece.image, (width, height), interpolation=cv2.INTER_AREA)
+    outlines = {k: (np.array(v) * factor).tolist() for k, v in piece.outlines.items()}
+    return FacadeMap(np.asarray(image, np.uint8), piece.maps.resized(height, width), outlines, [])
+
+
+def _side_by_side(pieces: list[FacadeMap]) -> FacadeMap:
+    """One sheet with the pieces in rows, in the order they were seen."""
+    sizes = [p.image.shape[:2] for p in pieces]
+    limit = max(max(w for _, w in sizes), round((1.5 * sum(h * w for h, w in sizes)) ** 0.5))
+    corners, left, top, tallest = [], 0, 0, 0
+    for height, width in sizes:
+        if left and left + width > limit:
+            left, top, tallest = 0, top + tallest + GAP, 0
+        corners.append((top, left))
+        left, tallest = left + width + GAP, max(tallest, height)
+    shape = tuple(max(c[i] + s[i] for c, s in zip(corners, sizes, strict=True)) for i in (0, 1))
+    image = np.full((*shape, 3), UNSEEN, np.uint8)
+    part = np.full(shape, Part.BACKGROUND, np.uint8)
+    confidence, soiling = np.zeros(shape, np.float32), np.zeros(shape, np.float32)
+    outlines: dict[str, list[list[float]]] = {}
+    for piece, (top, left), (height, width) in zip(pieces, corners, sizes, strict=True):
+        area = np.s_[top : top + height, left : left + width]
+        image[area], part[area] = piece.image, piece.maps.part
+        confidence[area], soiling[area] = piece.maps.confidence, piece.maps.soiling
+        outlines |= {k: np.add(v, (left, top)).tolist() for k, v in piece.outlines.items()}
+    return FacadeMap(image, Prediction(part, confidence, soiling), outlines, [], len(pieces))
+
+
+def build_map(views: Iterable[View]) -> FacadeMap:
+    """Join the views that overlap, and lay out groups that do not overlap beside each other.
+
+    A single video frame that fits nowhere is usually blurred, so it is left out and named.
+    """
+    groups: list[_Group] = []
+    pieces: dict[int, FacadeMap] = {}
+    lone_frames: set[int] = set()
+    scale = 1.0
+
+    def close(group: _Group) -> None:
+        nonlocal scale
+        piece = group.finish()
+        pieces[group.number] = _shrunk(piece, scale) if scale < 1 else piece
+        if group.filmed and len(group.placed) == 1:
+            lone_frames.add(group.number)
+        while sum(p.maps.part.size for p in pieces.values()) > LARGEST_MAP and len(pieces) > 1:
+            scale /= 2
+            pieces.update({n: _shrunk(p, 0.5) for n, p in pieces.items()})
+
+    for number, view in enumerate(views):
+        details = _details(view.image)
+        group = next((g for g in reversed(groups) if g.join(view, details)), None)
+        if group is None:
+            group = _Group(number, view, details)
+        else:
+            groups.remove(group)
+        groups.append(group)
+        if len(groups) > OPEN:
+            close(groups.pop(0))
+    if not groups:
         raise ValueError("no views were given")
-    image, maps = canvas.finish()
-    outlines = {
-        name: np.round(_corners(canvas.place @ matrix, width, height), 1).tolist()
-        for name, (matrix, width, height) in placed.items()
-    }
-    return FacadeMap(image, maps, outlines, skipped)
+    for group in groups:
+        close(group)
+    skipped = lone_frames if len(lone_frames) < len(pieces) else set(sorted(pieces)[1:])
+    kept = [pieces[n] for n in sorted(pieces) if n not in skipped]
+    facade = kept[0] if len(kept) == 1 else _side_by_side(kept)
+    facade.skipped = [name for n in sorted(skipped) for name in pieces[n].outlines]
+    facade.outlines = {k: np.round(v, 1).tolist() for k, v in facade.outlines.items()}
+    return facade

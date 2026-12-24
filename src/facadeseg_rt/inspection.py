@@ -53,7 +53,7 @@ def _views(segmenter: FacadeSegmenter, source: Path, every: float) -> Iterator[V
         yield view(source.name, open_image(source), None)
 
 
-def _best_view(region: Region, facade: FacadeMap) -> str:
+def best_view(region: Region, facade: FacadeMap) -> str:
     """The view that shows this region closest to the middle of its frame."""
     left, top, width, height = region.box
     centre = np.array([left + width / 2, top + height / 2])
@@ -71,7 +71,7 @@ def state_mask(found: States) -> NDArray[np.uint8]:
 
 
 def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 0.5) -> dict[str, Any]:
-    """Inspect a photo, a folder of overlapping photos or a video, and write the plan to ``out``.
+    """Inspect a photo, a folder of photos or a video, and write the plan to ``out``.
 
     Memory use depends on the size of the facade, not on the length of the video.
     """
@@ -97,8 +97,10 @@ def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 
             yield view
 
     facade = build_map(recorded())
+    if facade.groups > 1:
+        log.warning("Not all views overlap. The map shows %d separate pieces of wall", facade.groups)
     if facade.skipped:
-        log.warning("%d views did not overlap the rest and are not on the map", len(facade.skipped))
+        log.warning("%d video frames fit nowhere and are not on the map", len(facade.skipped))
     found = states(facade.maps, info)
     ranked = regions(facade.maps, found)
     height, width = facade.maps.part.shape
@@ -109,7 +111,7 @@ def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 
         "height": height,
         **about(info),
         "summary": asdict(summarise(facade.maps, found)),
-        "regions": [{**asdict(r), "best_view": _best_view(r, facade)} for r in ranked],
+        "regions": [{**asdict(r), "best_view": best_view(r, facade)} for r in ranked],
         "views": [{**v, "outline": facade.outlines.get(v["name"])} for v in views],
     }
     write_rgb(out / "map.jpg", facade.image)
@@ -124,7 +126,7 @@ def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 
             ["rank", "part", "share_of_facade", "soiling", "left", "top", "width", "height", "best_view"]
         )
         for r in ranked:
-            writer.writerow([r.rank, r.part, r.share_of_facade, r.soiling, *r.box, _best_view(r, facade)])
+            writer.writerow([r.rank, r.part, r.share_of_facade, r.soiling, *r.box, best_view(r, facade)])
     return plan
 
 

@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from facadeseg_rt import mapping
-from facadeseg_rt.mapping import View, build_map
+from facadeseg_rt.mapping import GAP, View, build_map
 from facadeseg_rt.runtime import Prediction
 from facadeseg_rt.smoothing import Smoother
 from facadeseg_rt.taxonomy import Part
@@ -43,13 +43,53 @@ def test_views_are_stitched_and_dirt_stays_in_place() -> None:
     assert (ys.min(), ys.max(), xs.min(), xs.max()) == pytest.approx((200, 299, 600, 699), abs=6)
 
 
-def test_view_of_another_wall_is_skipped_and_named() -> None:
-    other = view("other", 0, np.zeros((500, 900)))
-    other.image = np.full_like(other.image, 90)
+def other_wall(name: str, seed: int, seconds: float | None = None) -> View:
+    spots = np.random.default_rng(seed).integers(0, 255, (25, 20, 3), np.uint8)
+    found = view(name, 0, np.ones((500, 900)))
+    found.image = cv2.resize(spots, (400, 500), interpolation=cv2.INTER_NEAREST)
+    found.seconds = seconds
+    return found
+
+
+def test_photos_that_do_not_overlap_share_one_sheet() -> None:
     clean = np.zeros((500, 900))
-    facade = build_map([view("a", 0, clean), other, view("b", 150, clean)])
-    assert list(facade.outlines) == ["a", "b"]
-    assert facade.skipped == ["other"]
+    photos = [view("a", 0, clean), other_wall("other", 1), view("b", 150, clean)]
+    facade = build_map(photos)
+    assert facade.groups == 2 and facade.skipped == []
+    joined, alone = (np.array(facade.outlines[name]) for name in ("b", "other"))
+    assert joined[0] == pytest.approx([150, 0], abs=3)
+    assert alone[0] == pytest.approx([0, 500 + GAP], abs=3)
+    assert facade.maps.soiling[:500].max() < 0.1
+    assert facade.maps.soiling[500 + GAP + 5 :, 5:395].min() > 0.9
+
+
+def test_two_walls_below_the_same_row_of_panels_are_not_joined() -> None:
+    clean = np.zeros((500, 900))
+    first, second = view("a", 0, clean), other_wall("b", 1)
+    second.image[:200] = first.image[:200]
+    facade = build_map([first, second])
+    assert facade.groups == 2
+
+
+def test_lone_video_frame_that_fits_nowhere_is_left_out_and_named() -> None:
+    clean = np.zeros((500, 900))
+    first, second = view("a", 0, clean), view("b", 150, clean)
+    first.seconds, second.seconds = 0.0, 1.0
+    facade = build_map([first, other_wall("blurred", 1, 0.5), second])
+    assert facade.groups == 1 and list(facade.outlines) == ["a", "b"]
+    assert facade.skipped == ["blurred"]
+
+
+def test_many_separate_photos_stay_within_the_size_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mapping, "LARGEST_MAP", 700_000)
+    facade = build_map(other_wall(str(seed), seed) for seed in range(9))
+    assert facade.groups == 9 and list(facade.outlines) == [str(seed) for seed in range(9)]
+    height, width = facade.maps.part.shape
+    assert height * width < 1_100_000 and 0.8 < width / height < 2.5
+    sizes = {tuple(np.ptp(corners, axis=0)) for corners in facade.outlines.values()}
+    assert len(sizes) == 1
+    share = facade.maps.soiling.mean()
+    assert 0.6 < share < 1
 
 
 def test_close_views_decide_where_a_distant_view_overlaps_them() -> None:
