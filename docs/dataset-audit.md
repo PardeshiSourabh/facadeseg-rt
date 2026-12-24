@@ -91,6 +91,9 @@ compared on the shared area (391 pairs).
 Stains are the least consistent class, and visible dirt is sometimes left unlabelled. A model scored
 against these labels will look worse than it is, and one trained on them will learn some dirt as clean.
 
+**One name per place.** Every pixel has a single class, so black growth on peeling paint is labelled as peeling
+only. An area that is marked as dirty but labelled as damage is therefore not always a mistake.
+
 **Split.** The published split (686 train, 152 test) avoids direct overlap, but photos from the same flights
 are on both sides, so it does not test new buildings. This project splits by flight instead:
 
