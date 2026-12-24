@@ -1,0 +1,208 @@
+{
+  "model": "0.1.0",
+  "hznu/test": {
+    "parts": {
+      "images": 112,
+      "groups": 112,
+      "miou": 0.7583,
+      "miou_95": [
+        0.7329,
+        0.7841
+      ],
+      "majority_miou": 0.097,
+      "pixel_accuracy": 0.9174,
+      "classes": {
+        "background": {
+          "iou": 0.9178,
+          "precision": 0.9701,
+          "recall": 0.9444,
+          "boundary_f1": 0.5271,
+          "majority_iou": 0.0
+        },
+        "wall": {
+          "iou": 0.8621,
+          "precision": 0.9328,
+          "recall": 0.9193,
+          "boundary_f1": 0.7468,
+          "majority_iou": 0.4849
+        },
+        "window": {
+          "iou": 0.7619,
+          "precision": 0.8588,
+          "recall": 0.871,
+          "boundary_f1": 0.7791,
+          "majority_iou": 0.0
+        },
+        "door": {
+          "iou": 0.4137,
+          "precision": 0.4675,
+          "recall": 0.7826,
+          "boundary_f1": 0.3024,
+          "majority_iou": 0.0
+        },
+        "obstruction": {
+          "iou": 0.836,
+          "precision": 0.8863,
+          "recall": 0.9365,
+          "boundary_f1": 0.4328,
+          "majority_iou": 0.0
+        }
+      },
+      "per_image_miou": {
+        "p10": 0.6225,
+        "median": 0.8005,
+        "p90": 0.916
+      },
+      "calibration_error": 0.0061,
+      "accuracy_at_coverage": {
+        "1.0": 0.9174,
+        "0.95": 0.9389,
+        "0.9": 0.9562,
+        "0.8": 0.9783,
+        "0.7": 0.9888
+      }
+    },
+    "wall_shown_to_user": {
+      "reported_dirty": 0.0012,
+      "flagged_unsure": 0.1214,
+      "not_reported": 0.8774
+    }
+  },
+  "bfdd/test": {
+    "soiling": {
+      "images": 224,
+      "groups": 1,
+      "soiled_share": 0.0183,
+      "threshold": 0.185,
+      "soiled_iou": 0.2383,
+      "soiled_iou_95": null,
+      "miou": 0.6068,
+      "majority_miou": 0.4908,
+      "precision": 0.3561,
+      "recall": 0.4188,
+      "false_alarm_rate": 0.0141,
+      "average_precision": 0.3573,
+      "ranking": 0.9444,
+      "calibration_error": 0.0051,
+      "recall_at_false_alarm": {
+        "0.01": 0.3604,
+        "0.02": 0.484,
+        "0.05": 0.66
+      },
+      "dirt_on_recognised_wall": 0.9941,
+      "per_image_iou": {
+        "p10": 0.0001,
+        "median": 0.2012,
+        "p90": 0.4666
+      },
+      "shown_to_user": {
+        "dirty_pixels": {
+          "reported_dirty": 0.4068,
+          "flagged_unsure": 0.3266,
+          "not_reported": 0.2666
+        },
+        "clean_pixels": {
+          "reported_dirty": 0.0129,
+          "flagged_unsure": 0.0552,
+          "not_reported": 0.9319
+        },
+        "other_pixels": {
+          "reported_dirty": 0.2211,
+          "flagged_unsure": 0.2586,
+          "not_reported": 0.5203
+        },
+        "reported_dirty_consists_of": {
+          "dirty_pixels": 0.2201,
+          "clean_pixels": 0.3743,
+          "other_pixels": 0.4056
+        }
+      }
+    }
+  },
+  "cif/test": {
+    "soiling": {
+      "images": 160,
+      "groups": 2,
+      "threshold": 0.185,
+      "recall": 0.8056,
+      "flagged_share_of_unlabelled": 0.3972,
+      "mean_ranking_against_unlabelled": 0.8114,
+      "per_image_ranking": {
+        "p10": 0.5869,
+        "median": 0.8611,
+        "p90": 0.9963
+      },
+      "shown_to_user": {
+        "dirty_pixels": {
+          "reported_dirty": 0.0099,
+          "flagged_unsure": 0.6459,
+          "not_reported": 0.3442
+        },
+        "other_pixels": {
+          "reported_dirty": 0.0263,
+          "flagged_unsure": 0.6068,
+          "not_reported": 0.3669
+        },
+        "reported_dirty_consists_of": {
+          "dirty_pixels": 0.0198,
+          "clean_pixels": 0.0,
+          "other_pixels": 0.9802
+        }
+      }
+    }
+  },
+  "cmp/test": {
+    "parts": {
+      "images": 606,
+      "groups": 606,
+      "miou": 0.5862,
+      "miou_95": [
+        0.571,
+        0.599
+      ],
+      "majority_miou": 0.2692,
+      "pixel_accuracy": 0.8276,
+      "classes": {
+        "wall": {
+          "iou": 0.8127,
+          "precision": 0.9338,
+          "recall": 0.8624,
+          "boundary_f1": 0.5167,
+          "majority_iou": 0.8075
+        },
+        "window": {
+          "iou": 0.6558,
+          "precision": 0.8943,
+          "recall": 0.711,
+          "boundary_f1": 0.5688,
+          "majority_iou": 0.0
+        },
+        "door": {
+          "iou": 0.2902,
+          "precision": 0.5338,
+          "recall": 0.3887,
+          "boundary_f1": 0.1672,
+          "majority_iou": 0.0
+        }
+      },
+      "per_image_miou": {
+        "p10": 0.4483,
+        "median": 0.6427,
+        "p90": 0.8091
+      },
+      "calibration_error": 0.0818,
+      "accuracy_at_coverage": {
+        "1.0": 0.8276,
+        "0.95": 0.8511,
+        "0.9": 0.8704,
+        "0.8": 0.899,
+        "0.7": 0.9154
+      }
+    },
+    "wall_shown_to_user": {
+      "reported_dirty": 0.002,
+      "flagged_unsure": 0.1935,
+      "not_reported": 0.8045
+    }
+  }
+}

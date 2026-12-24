@@ -1,0 +1,15 @@
+{
+  "video": "san-jose.webm",
+  "model": "0.1.0",
+  "frames": 959,
+  "labels_that_flip": {
+    "parts without": 0.00711,
+    "dirt without": 0.01248,
+    "parts with": 0.00516,
+    "dirt with": 0.00032
+  },
+  "dirty_share": {
+    "without": 0.0001,
+    "with": 0.0
+  }
+}

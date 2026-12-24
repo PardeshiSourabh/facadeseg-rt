@@ -1,0 +1,15 @@
+{
+  "video": "school.webm",
+  "model": "0.1.0",
+  "frames": 600,
+  "labels_that_flip": {
+    "parts without": 0.00367,
+    "dirt without": 0.00409,
+    "parts with": 0.00266,
+    "dirt with": 9e-05
+  },
+  "dirty_share": {
+    "without": 0.0,
+    "with": 0.0
+  }
+}

@@ -1,0 +1,66 @@
+[
+  {
+    "device": "cpu",
+    "file": "facadeseg-rt-0.1.0.onnx",
+    "photos": 336,
+    "same_part": 1.0,
+    "same_dirt_state": 1.0,
+    "mean_gap": 0.0,
+    "largest_gap": 0.0,
+    "parts_miou": 0.7583,
+    "dirt_recall_at_2_percent": 0.4843,
+    "network_ms": {
+      "p10": 83.57,
+      "p50": 88.18,
+      "p95": 106.58
+    }
+  },
+  {
+    "device": "cuda",
+    "file": "facadeseg-rt-0.1.0.onnx",
+    "photos": 336,
+    "same_part": 0.99988,
+    "same_dirt_state": 0.99975,
+    "mean_gap": 3e-05,
+    "largest_gap": 0.0043,
+    "parts_miou": 0.7583,
+    "dirt_recall_at_2_percent": 0.484,
+    "network_ms": {
+      "p10": 5.53,
+      "p50": 6.38,
+      "p95": 20.65
+    }
+  },
+  {
+    "device": "tensorrt",
+    "file": "facadeseg-rt-0.1.0.onnx",
+    "photos": 336,
+    "same_part": 0.99957,
+    "same_dirt_state": 0.99882,
+    "mean_gap": 0.00014,
+    "largest_gap": 0.0274,
+    "parts_miou": 0.7583,
+    "dirt_recall_at_2_percent": 0.4846,
+    "network_ms": {
+      "p10": 3.04,
+      "p50": 4.31,
+      "p95": 11.13
+    }
+  },
+  {
+    "device": "tensorrt",
+    "file": "facadeseg-rt-0.1.0-int8.onnx",
+    "photos": 336,
+    "same_part": 0.99812,
+    "same_dirt_state": 0.99529,
+    "mean_gap": 0.0005,
+    "largest_gap": 0.101,
+    "parts_miou": 0.758,
+    "dirt_recall_at_2_percent": 0.4846,
+    "network_ms": {
+      "p10": 3.17,
+      "p50": 5.41,
+      "p95": 12.69
+    }
+  }
+]

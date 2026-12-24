@@ -29,6 +29,7 @@ jobs:
       - run: ruff format --check .
       - run: mypy
       - run: uv lock --check
+      - run: python tools/results.py --check
 
   test:
     strategy:

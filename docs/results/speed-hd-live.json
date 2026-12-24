@@ -1,0 +1,60 @@
+{
+  "hardware": {
+    "cpu": "AMD Ryzen 5 7600X 6-Core Processor",
+    "system": "Linux 6.6.87.2-microsoft-standard-WSL2",
+    "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+    "driver": "596.36"
+  },
+  "device": "cuda",
+  "model": "0.1.0",
+  "video": {
+    "name": "san-jose.webm",
+    "width": 1920,
+    "height": 1080
+  },
+  "working_side": 1024,
+  "frames": 17302,
+  "seconds": 600.0,
+  "latency_ms": {
+    "p50": 23.59,
+    "p95": 28.83,
+    "p99": 33.94
+  },
+  "fps": 41.5,
+  "stages_ms": {
+    "decode": {
+      "p50": 1.18,
+      "p95": 2.11,
+      "p99": 2.7
+    },
+    "resize": {
+      "p50": 1.99,
+      "p95": 2.42,
+      "p99": 2.83
+    },
+    "network": {
+      "p50": 12.66,
+      "p95": 15.44,
+      "p99": 22.28
+    },
+    "smoothing": {
+      "p50": 3.74,
+      "p95": 5.34,
+      "p99": 6.92
+    },
+    "overlay": {
+      "p50": 3.7,
+      "p95": 4.95,
+      "p99": 5.98
+    }
+  },
+  "live": {
+    "camera_fps": 30.0,
+    "dropped": 254,
+    "arrived": 17556
+  },
+  "power": {
+    "mean_watts": 40.0,
+    "peak_celsius": 47.0
+  }
+}
