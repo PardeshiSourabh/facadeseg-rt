@@ -1,9 +1,10 @@
 # Soiling Labelling Rules
 
-These rules apply to the hand-drawn soiling masks on photos of whole buildings from Hznu Facade, and on
-close-up drone photos from the BFDD test flight. Each photo gets one of three values per pixel: **soiled**,
-**clean** or **unsure**. Anything left unpainted counts as clean, so look over the whole facade before
-marking a photo as done.
+These rules are for drawing soiling masks with `tools/label_soiling`, on photos of whole buildings from Hznu
+Facade and on close-up drone photos from the BFDD test flight. No published score uses such masks.
+
+Each photo gets one of three values per pixel: **soiled**, **clean** or **unsure**. Anything left unpainted
+counts as clean, so look over the whole facade before marking a photo as done.
 
 Only walls, windows and doors count. On photos of whole buildings, sky, ground, trees and cars are dimmed
 and are never scored. The drone photos have no part labels, so nothing is dimmed there. Paint dirty-looking
@@ -45,5 +46,4 @@ that is blurred, overexposed or too far away. Unsure pixels are left out of ever
 ## Consistency
 
 After the first 20 photos, 5 of them come back without their first mask. The overlap between the two
-passes shows how consistent the labels are, and is published with the results. No model can be expected
-to score higher than that.
+passes shows how consistent the labels are. A model that reaches it is as good as labelling by hand.
