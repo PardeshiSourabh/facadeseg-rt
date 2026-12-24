@@ -71,66 +71,38 @@ class TeacherNet(nn.Module):
 
 
 class TeacherPredictor:
-    """Runs the teacher at several zoom levels, tile by tile, on the photo and its mirror image.
-
-    Parts need the whole building in view. Stains only show close to the photo's own resolution.
-    """
+    """Averages the teacher's answers over several picture sizes and over mirror images."""
 
     def __init__(
-        self,
-        model: nn.Module,
-        device: torch.device,
-        parts_sides: Sequence[int] = (1024, 1536),
-        soiling_sides: Sequence[int] = (2048, 3072),
-        tile: int = 1024,
+        self, model: nn.Module, device: torch.device, sides: Sequence[int] = (768, 1024, 1536)
     ) -> None:
-        self.model, self.device, self.tile = model.eval(), device, tile
-        self.parts_sides, self.soiling_sides = tuple(parts_sides), tuple(soiling_sides)
-
-    def _tile(self, image: Tensor) -> tuple[Tensor, Tensor]:
-        size = (image.shape[-2], image.shape[-1])
-        with torch.autocast(self.device.type, torch.bfloat16, enabled=self.device.type == "cuda"):
-            logits = self.model(torch.cat([image, image.flip(-1)]))
-        both = [upsample(x.float(), size).softmax(1) for x in logits]
-        parts, soiling = ((x[0] + x[1].flip(-1)) / 2 for x in both)
-        return parts, soiling[Soiling.SOILED]
-
-    def _whole(self, image: Tensor, side: int) -> tuple[Tensor, Tensor]:
-        height, width = working_size(image.shape[-2], image.shape[-1], side)
-        small = F.interpolate(
-            image, size=(height, width), mode="bilinear", align_corners=False, antialias=True
-        )
-        parts = torch.zeros((len(Part), height, width), device=self.device)
-        soiling, seen = (torch.zeros((height, width), device=self.device) for _ in range(2))
-        for top in _starts(height, self.tile):
-            for left in _starts(width, self.tile):
-                area = np.s_[..., top : top + self.tile, left : left + self.tile]
-                found = self._tile(small[area])
-                parts[area] += found[0]
-                soiling[area] += found[1]
-                seen[area] += 1
-        return parts / seen, soiling / seen
+        self.model, self.device, self.sides = model.eval(), device, tuple(sides)
 
     @torch.inference_mode()
     def __call__(self, image: Rgb) -> Prediction:
         largest = max(image.shape[:2])
-        size = working_size(image.shape[0], image.shape[1], min(largest, max(self.parts_sides)))
+        size = working_size(image.shape[0], image.shape[1], min(largest, max(self.sides)))
         tensor = torch.from_numpy(image.transpose(2, 0, 1)[None].copy()).to(self.device).float()
-
-        def average(sides: Sequence[int], index: int) -> Tensor:
-            # Small photos are enlarged at most to twice their size.
-            used = sorted({min(side, 2 * largest) for side in sides})
-            maps = [self._whole(tensor, side)[index] for side in used]
-            maps = [m if m.ndim == 3 else m[None] for m in maps]
-            return torch.stack([upsample(m[None], size)[0] for m in maps]).mean(0)
-
-        confidence, part = average(self.parts_sides, 0).max(0)
-        soiling = average(self.soiling_sides, 1)[0]
+        parts = torch.zeros((len(Part), *size), device=self.device)
+        soiling = torch.zeros(size, device=self.device)
+        # Small photos are enlarged at most to twice their size.
+        used = sorted({min(side, 2 * largest) for side in self.sides})
+        for side in used:
+            view = F.interpolate(
+                tensor,
+                size=working_size(image.shape[0], image.shape[1], side),
+                mode="bilinear",
+                align_corners=False,
+                antialias=True,
+            )
+            with torch.autocast(self.device.type, torch.bfloat16, enabled=self.device.type == "cuda"):
+                logits = self.model(torch.cat([view, view.flip(-1)]))
+            maps = [upsample(x.float(), size).softmax(1) for x in logits]
+            both = [(x[0] + x[1].flip(-1)) / (2 * len(used)) for x in maps]
+            parts += both[0]
+            soiling += both[1][Soiling.SOILED]
+        confidence, part = parts.max(0)
         return Prediction(part.byte().cpu().numpy(), confidence.cpu().numpy(), soiling.cpu().numpy())
-
-
-def _starts(length: int, tile: int) -> list[int]:
-    return [0] if length <= tile else [*range(0, length - tile, tile * 3 // 4), length - tile]
 
 
 @dataclass(frozen=True, slots=True)

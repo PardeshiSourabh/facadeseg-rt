@@ -15,7 +15,7 @@ from facadeseg_rt.images import read_mask
 from facadeseg_rt.model import FacadeNet
 from facadeseg_rt.runtime import Prediction
 from facadeseg_rt.taxonomy import ASSESSED_PARTS, IGNORE, Part, Soiling
-from facadeseg_rt.teacher import Cutoffs, TeacherPredictor, _starts, fill_missing_labels
+from facadeseg_rt.teacher import Cutoffs, TeacherPredictor, fill_missing_labels
 from facadeseg_rt.train import train
 from test_training import CONFIG, REGISTRY
 
@@ -65,18 +65,10 @@ def test_lowest_confidence_that_is_accurate_enough() -> None:
     assert _confidence_for(right, wrong, 0.97) == 1.0
 
 
-@pytest.mark.parametrize(("length", "tile"), [(100, 128), (128, 128), (129, 128), (1000, 256)])
-def test_tiles_cover_everything(length: int, tile: int) -> None:
-    covered = np.zeros(length, bool)
-    for start in _starts(length, tile):
-        covered[start : start + tile] = True
-    assert covered.all()
-
-
 def test_predictor_handles_photos_of_any_shape() -> None:
     torch.manual_seed(0)
     model = FacadeNet(width=32, pretrained=False)
-    predict = TeacherPredictor(model, torch.device("cpu"), (128,), (128, 256), tile=128)
+    predict = TeacherPredictor(model, torch.device("cpu"), (128, 256))
     output = predict(np.random.default_rng(0).integers(0, 256, (90, 230, 3), np.uint8))
     assert output.part.shape == output.confidence.shape == output.soiling.shape
     assert output.soiling.min() >= 0 and output.soiling.max() <= 1
