@@ -24,6 +24,7 @@ UNSEEN = 235  # light grey where no view reached
 ROOM = 256  # spare pixels added on a side that has to grow, so that it does not grow for every view
 GAP = 24  # pixels between groups of views that do not overlap
 OPEN = 4  # groups that a new view is compared with
+STRETCH = 4  # flights along a wall stay below 2, a camera that turns away soon goes far beyond
 ALIKE = 0.3  # true overlaps in drone photos and videos scored 0.33 or more, false ones 0.15 or less
 
 
@@ -41,7 +42,7 @@ class View:
 class FacadeMap:
     """``outlines`` holds the four corners of every view that was placed, in map pixels.
 
-    Views of one group overlap each other. Separate groups lie side by side.
+    Views of one group overlap each other and show the wall from a similar side. Groups lie side by side.
     """
 
     image: Rgb
@@ -116,9 +117,25 @@ def _growth(matrix: Matrix, width: int, height: int) -> float:
     return cv2.contourArea(contour) / (width * height) if cv2.isContourConvex(contour) else 0.0
 
 
+def _stretch(matrix: Matrix, width: int, height: int) -> float:
+    """Largest over smallest scale at the corners of the placed view. At 1 it keeps its shape."""
+    scales = []
+    for x, y in ((0, 0), (width, 0), (width, height), (0, height)):
+        u, v, depth = matrix @ (x, y, 1)
+        if depth < 1e-6:
+            return float("inf")
+        local = (matrix[:2, :2] - np.outer((u, v), matrix[2, :2]) / depth) / depth
+        scales.append(np.linalg.svd(local, compute_uv=False))
+    return float(np.max(scales) / max(np.min(scales), 1e-9))
+
+
 def _plausible(step: Matrix, whole: Matrix, width: int, height: int) -> bool:
     """A drone may fly far away from the wall, but it does not jump there between two views."""
-    return 0.25 < _growth(step, width, height) < 4 and 0.02 < _growth(whole, width, height) < 50
+    return (
+        0.25 < _growth(step, width, height) < 4
+        and 0.02 < _growth(whole, width, height) < 50
+        and _stretch(whole, width, height) < STRETCH
+    )
 
 
 def _facade_area(part: Mask) -> tuple[slice, slice]:

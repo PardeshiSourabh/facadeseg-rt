@@ -98,7 +98,10 @@ def inspect(segmenter: FacadeSegmenter, source: Path, out: Path, every: float = 
 
     facade = build_map(recorded())
     if facade.groups > 1:
-        log.warning("Not all views overlap. The map shows %d separate pieces of wall", facade.groups)
+        log.warning(
+            "Not all views fit together. The map shows %d separate pieces, and a place may be on two of them",
+            facade.groups,
+        )
     if facade.skipped:
         log.warning("%d video frames fit nowhere and are not on the map", len(facade.skipped))
     found = states(facade.maps, info)

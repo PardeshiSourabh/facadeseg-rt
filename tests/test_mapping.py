@@ -63,6 +63,27 @@ def test_photos_that_do_not_overlap_share_one_sheet() -> None:
     assert facade.maps.soiling[500 + GAP + 5 :, 5:395].min() > 0.9
 
 
+def test_a_camera_that_turns_away_starts_a_new_piece() -> None:
+    """Each view is squeezed a little more than the last, as when a drone flies around a corner."""
+    clean, views = np.zeros((500, 900)), []
+    for number, width in enumerate((400, 250, 156, 98)):
+        turned = view(str(number), 0, clean)
+        squeezed = cv2.resize(turned.image, (width, 500), interpolation=cv2.INTER_AREA)
+        turned.image = cv2.copyMakeBorder(squeezed, 0, 0, 0, 400 - width, cv2.BORDER_REPLICATE)
+        views.append(turned)
+    sheet = build_map(views)
+    assert sheet.groups == 2 and sheet.skipped == []
+    right = [np.array(outline)[1:3, 0].max() for outline in sheet.outlines.values()]
+    assert max(right) < 400 * mapping.STRETCH
+
+
+def test_stretch_measures_the_shape_and_not_the_size() -> None:
+    assert mapping._stretch(np.diag([5.0, 5.0, 1.0]), 640, 512) == pytest.approx(1)
+    assert mapping._stretch(np.diag([3.0, 1.0, 1.0]), 640, 512) == pytest.approx(3)
+    tilted = np.array([[1, 0, 0], [0, 1, 0], [-0.9 / 640, 0, 1]])
+    assert mapping._stretch(tilted, 640, 512) > 50
+
+
 def test_two_walls_below_the_same_row_of_panels_are_not_joined() -> None:
     clean = np.zeros((500, 900))
     first, second = view("a", 0, clean), other_wall("b", 1)
