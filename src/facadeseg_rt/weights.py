@@ -10,11 +10,11 @@ from .download import fetch, sha256_file
 from .errors import WeightsError
 from .registry import SourceFile
 
-# Filled in when a release is made. The hash is what makes a download trustworthy.
+# The hash is what makes a download trustworthy. It changes with every released model.
 MODEL_VERSION = "0.1.0"
 MODEL_FILE = f"facadeseg-rt-{MODEL_VERSION}.onnx"
 MODEL_URL = f"https://github.com/PardeshiSourabh/facadeseg-rt/releases/download/v{MODEL_VERSION}/{MODEL_FILE}"
-MODEL_SHA256 = ""
+MODEL_SHA256 = "08f51d4d75af48e082a482f3b48d3ca06e709d9e9b83800fb5c074eb5928e1ec"
 
 
 def cache_folder() -> Path:
