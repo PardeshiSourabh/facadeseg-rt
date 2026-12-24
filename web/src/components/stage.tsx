@@ -90,7 +90,7 @@ export function Stage({
             </svg>
           )}
           {layer !== "photo" &&
-            regions.map((region) => {
+            regions.map((region, place) => {
               const [left, top, wide, high] = region.box;
               const active = region.rank === selected;
               return (
@@ -103,15 +103,15 @@ export function Stage({
                   className={`absolute min-h-6 min-w-6 cursor-pointer border-2 transition-shadow ${
                     region.rank > FEW && !active ? "@max-2xl:hidden" : ""
                   } ${
-                    active
-                      ? "z-10 border-ink shadow-[0_0_0_2px_white]"
-                      : "border-white shadow-[0_0_0_1px_var(--color-ink)]"
+                    active ? "border-ink shadow-[0_0_0_2px_white]" : "border-white shadow-[0_0_0_1px_var(--color-ink)]"
                   }`}
                   style={{
                     left: at(left, width),
                     top: at(top, height),
                     width: at(wide, width),
                     height: at(high, height),
+                    // Where areas crowd together, the most important number stays readable.
+                    zIndex: active ? regions.length + 1 : regions.length - place,
                   }}
                 >
                   <span

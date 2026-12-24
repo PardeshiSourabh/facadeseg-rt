@@ -137,7 +137,8 @@ def number_regions(image: Rgb, ranked: list[Region]) -> Rgb:
     out = image.copy()
     size = max(0.4, max(image.shape[:2]) / 2200)
     line = max(1, round(size * 2))
-    for r in ranked:
+    # Where areas crowd together, the most important number stays readable.
+    for r in reversed(ranked):
         left, top, width, height = r.box
         cv2.rectangle(out, (left, top), (left + width, top + height), (255, 255, 255), line)
         text, _ = cv2.getTextSize(str(r.rank), cv2.FONT_HERSHEY_SIMPLEX, size, line)
