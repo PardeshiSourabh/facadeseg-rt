@@ -86,6 +86,15 @@ def test_shown_output_follows_the_predicted_part() -> None:
     assert "other_pixels" not in shown
 
 
+def test_marks_on_walls_without_dirt_labels_are_counted_too() -> None:
+    parts = np.full((40, 40), Part.WALL, np.uint8)
+    parts[20:] = Part.WINDOW
+    likelihood = np.zeros((40, 40))
+    likelihood[:5] = 0.9
+    shown = _shown([score(output(likelihood), record(), parts, None, INFO)])
+    assert shown["other_pixels"] == {"reported_dirty": 0.25, "flagged_unsure": 0.0, "not_reported": 0.75}
+
+
 def test_damage_reported_as_dirt_is_counted_apart() -> None:
     truth = np.full((40, 40), IGNORE, np.uint8)
     truth[:10], truth[10:20] = Soiling.SOILED, Soiling.CLEAN

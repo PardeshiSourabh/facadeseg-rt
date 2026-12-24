@@ -130,7 +130,8 @@ def inspect(args: argparse.Namespace) -> None:
     from .inspection import inspect as run
 
     plan = run(_segmenter(args), args.source, args.out, args.every)
-    print(f"{_percent(plan['summary']['soiled_share'])} of the mapped walls and doors is dirty")
+    dirty, unsure = (_percent(plan["summary"][k]) for k in ("soiled_share", "unsure_share"))
+    print(f"{dirty} of the mapped walls and doors is dirty, {unsure} needs a closer look")
     for r in plan["regions"][:5]:
         share = _percent(r["share_of_facade"])
         print(f"{r['rank']}. {r['part']}, {share} of the facade, best seen in {r['best_view']}")

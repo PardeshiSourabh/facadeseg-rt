@@ -71,10 +71,10 @@ def score(
         valid, correct = parts != IGNORE, output.part == parts
         result.right = histogram(output.confidence, valid & correct)
         result.wrong = histogram(output.confidence, valid & ~correct)
+    # Where parts are labelled too, windows are scored on their own.
+    counted = np.isin(parts, ASSESSED_PARTS) if parts is not None else np.ones(output.part.shape, bool)
     if soiling is not None:
         dirty, clean = soiling == Soiling.SOILED, soiling == Soiling.CLEAN
-        # Where parts are labelled too, windows are scored on their own.
-        counted = np.isin(parts, ASSESSED_PARTS) if parts is not None else np.ones(soiling.shape, bool)
         result.soiled = histogram(output.soiling, counted & dirty)
         result.clean = histogram(output.soiling, counted & clean)
         result.unlabelled = histogram(output.soiling, counted & (soiling == IGNORE))
@@ -83,18 +83,17 @@ def score(
         if parts is not None:
             glass = parts == Part.WINDOW
             result.windows = np.stack([histogram(output.soiling, glass & t) for t in (dirty, clean)])
-        if info:
-            found = states(output, info)
-            result.shown = np.array(
-                [
-                    [
-                        (s & counted & t).sum()
-                        for s in (found.soiled, found.unsure, ~(found.soiled | found.unsure))
-                    ]
-                    for t in (dirty, clean, soiling == IGNORE)
-                ],
-                np.int64,
-            )
+    if info:
+        found = states(output, info)
+        answers = (found.soiled, found.unsure, ~(found.soiled | found.unsure))
+        truth = np.full(output.part.shape, IGNORE, np.uint8) if soiling is None else soiling
+        result.shown = np.array(
+            [
+                [(a & counted & (truth == t)).sum() for a in answers]
+                for t in (Soiling.SOILED, Soiling.CLEAN, IGNORE)
+            ],
+            np.int64,
+        )
     return result
 
 
@@ -249,8 +248,8 @@ def _dirt_only(scores: Sequence[ImageScore], recall: float, threshold: float) ->
 def _shown(scores: Sequence[ImageScore]) -> dict[str, Any]:
     """What becomes of dirty, clean and all other pixels in the output a user sees.
 
-    The others are left out of every score. In BFDD they are damage, such as cracks and peeling paint. How
-    much of it is reported as dirt matters to a cleaning crew all the same.
+    The others are left out of every score. In BFDD they are damage, such as cracks and peeling paint, and in
+    datasets without dirt labels they are the whole wall. A cleaning crew sees marks there all the same.
     """
     total = np.sum([s.shown for s in scores if s.shown is not None], axis=0)
     names = ("reported_dirty", "flagged_unsure", "not_reported")
@@ -285,6 +284,8 @@ def evaluate(
         result["soiling"] = summarise_soiling(scores, threshold)
         if info:
             result["soiling"]["shown_to_user"] = _shown(scores)
+    elif info:
+        result["wall_shown_to_user"] = _shown(scores).get("other_pixels")
     if any(s.windows is not None and s.windows.any() for s in scores):
         glass = np.sum([s.windows for s in scores if s.windows is not None], axis=0)
         result["dirt_on_windows"] = {
