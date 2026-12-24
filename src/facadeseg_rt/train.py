@@ -45,8 +45,9 @@ class TrainConfig:
     track: Track
     sources: tuple[Source, ...]
     test: tuple[str, ...]
-    # Name of a set of teacher labels made by ``prepare --teacher``. They only fill what people left blank.
+    # Name of an earlier run whose answers are imitated on every pixel, labelled or not.
     teacher: str | None = None
+    teacher_weight: float = 4.0
     seed: int = 1
     encoder: str = "mobilenetv3_large_100.ra_in1k"
     width: int = 128
@@ -202,25 +203,12 @@ def _schedule(config: TrainConfig) -> Callable[[int], float]:
     return scale
 
 
-def _datasets(config: TrainConfig, root: Path) -> list[str]:
-    """Everything the weights are derived from, which includes whatever the teacher was trained on."""
-    names = [s.name for s in config.sources]
-    if config.teacher:
-        path = root / "manifests" / config.teacher / "teacher.json"
-        if not path.exists():
-            raise DataError(f"{path} is missing, so the origin of the teacher labels is unknown")
-        names += json.loads(path.read_text(encoding="utf-8"))["datasets"]
-    return list(dict.fromkeys(names))
-
-
 def load_records(config: TrainConfig, root: Path) -> tuple[list[Record], dict[str, str]]:
     records, hashes = [], {}
-    folder = root / "manifests" / (config.teacher or "")
     for name in [s.name for s in config.sources]:
-        path = folder / f"{name}.jsonl"
+        path = root / "manifests" / f"{name}.jsonl"
         if not path.exists():
-            option = f" --teacher runs/{config.teacher}/best.pt" if config.teacher else ""
-            raise DataError(f"{path} is missing. Run: facadeseg-rt prepare {name}{option}")
+            raise DataError(f"{path} is missing. Run: facadeseg-rt prepare {name}")
         records += read_manifest(path)
         hashes[name] = sha256_file(path)
     check_leakage(records)
@@ -238,9 +226,18 @@ def train(
     stop_after: int | None = None,
 ) -> Path:
     """Run to the end, or to ``stop_after`` steps, and return the path of the best weights."""
-    datasets = _datasets(config, root)
-    enforce(config.track, load_registry(registry), datasets, config.test)
     target = pick_device(device)
+    datasets, teacher, origin = [s.name for s in config.sources], None, {}
+    if config.teacher:
+        path = runs / config.teacher / "best.pt"
+        if not path.exists():
+            raise DataError(f"{path} is missing. Train {config.teacher} first.")
+        teacher, learnt = load_model(path, target)
+        teacher.requires_grad_(False)
+        # Whatever limits the teacher's data also limits what learns from its answers.
+        datasets = list(dict.fromkeys([*datasets, *learnt["datasets"]]))
+        origin = {"teacher_sha256": sha256_file(path)}
+    enforce(config.track, load_registry(registry), datasets, config.test)
     records, hashes = load_records(config, root)
     folder = runs / config.name
     folder.mkdir(parents=True, exist_ok=True)
@@ -280,6 +277,7 @@ def train(
     }
     record = {
         **facts,
+        **origin,
         "config": asdict(config),
         "commit": _commit(),
         "versions": _versions(),
@@ -317,6 +315,8 @@ def train(
             soiling.to(target, non_blocking=True),
             weights,
             config.soiling_weight,
+            teacher,
+            config.teacher_weight,
         )
         optimiser.zero_grad(set_to_none=True)
         loss.backward()  # type: ignore[no-untyped-call]

@@ -18,8 +18,8 @@ link to the licence, say what you changed, and give this credit:
 >   CDLA-Permissive-2.0
 
 The encoder started from `mobilenetv3_large_100.ra_in1k` by Ross Wightman, licensed under
-[Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) and trained on ImageNet-1k. Part of the training labels
-came from a larger network trained on the same datasets, which uses the DINOv2 ViT-B/14 encoder by Meta AI, also
-under Apache-2.0.
+[Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) and trained on ImageNet-1k. The network also learned to
+imitate a larger one, trained on the same datasets, which uses the DINOv2 ViT-B/14 encoder by Meta AI, also under
+Apache-2.0.
 
 The weights come without any warranty. The code in this repository has its own licence, [MIT](LICENSE).

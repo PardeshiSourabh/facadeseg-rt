@@ -7,7 +7,7 @@ from collections.abc import Mapping
 import torch
 from torch import Tensor, nn
 
-from .losses import combined_loss, segmentation_loss
+from .losses import combined_loss, imitation_loss, segmentation_loss
 from .model import FacadeNet, Logits, upsample
 from .pidnet import PidNet, boundary_loss
 from .taxonomy import IGNORE
@@ -29,6 +29,8 @@ def training_loss(
     soiling: Tensor,
     class_weights: Mapping[str, Tensor],
     soiling_weight: float = 1.0,
+    teacher: nn.Module | None = None,
+    teacher_weight: float = 1.0,
 ) -> tuple[Tensor, dict[str, Tensor]]:
     size = (images.shape[-2], images.shape[-1])
 
@@ -43,11 +45,20 @@ def training_loss(
         )
 
     with torch.autocast(images.device.type, torch.bfloat16, enabled=images.device.type == "cuda"):
-        if not isinstance(model, PidNet):
-            return compare(model(images))
-        main, early, edges = model.training_outputs(images)
-    # The extra terms and their weights follow section 3.4 of the PIDNet paper.
+        early, edges = None, None
+        if isinstance(model, PidNet):
+            main, early, edges = model.training_outputs(images)
+        else:
+            main = model(images)
+        with torch.no_grad():
+            example = teacher(images) if teacher else None
     loss, terms = compare(main)
+    if example:
+        copied = imitation_loss(main, example)
+        loss, terms = loss + teacher_weight * copied, {**terms, "teacher": copied.detach()}
+    if early is None or edges is None:
+        return loss, terms
+    # The extra terms and their weights follow section 3.4 of the PIDNet paper.
     edges = upsample(edges.float(), size)
     outline = boundary_loss(edges, parts)
     near_edges = parts.masked_fill(edges[:, 0].sigmoid() < 0.8, IGNORE)

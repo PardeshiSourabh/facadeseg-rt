@@ -39,7 +39,7 @@ Please cite the original authors when you use a model trained on their data:
 | Weights | Licence | Used for |
 |---|---|---|
 | [`mobilenetv3_large_100.ra_in1k`](https://huggingface.co/timm/mobilenetv3_large_100.ra_in1k) by Ross Wightman, trained on ImageNet-1k | Apache-2.0 | Starting point of the encoder |
-| [DINOv2 ViT-B/14](https://huggingface.co/timm/vit_base_patch14_dinov2.lvd142m) by Meta AI | Apache-2.0 | Frozen encoder of the offline teacher |
+| [DINOv2 ViT-B/14](https://huggingface.co/timm/vit_base_patch14_dinov2.lvd142m) by Meta AI | Apache-2.0 | Frozen encoder of the teacher network |
 | [PIDNet-S](https://github.com/open-mmlab/mmsegmentation/tree/main/configs/pidnet) by OpenMMLab, trained on ImageNet-1k | Apache-2.0 | Starting point of the PIDNet experiment |
 
 Used only to compare results, never to train or to label: [CLIPSeg](https://huggingface.co/CIDAS/clipseg-rd64-refined),

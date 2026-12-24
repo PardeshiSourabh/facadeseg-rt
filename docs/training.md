@@ -23,15 +23,14 @@ photos that repeat between training and testing, and writes a sheet of labelled 
 
 ```sh
 uv run facadeseg-rt train --config configs/train/teacher.toml
-uv run facadeseg-rt prepare hznu bfdd cif --teacher runs/teacher/best.pt
 uv run facadeseg-rt train --config configs/train/small.toml
 uv run facadeseg-rt export --checkpoint runs/small/best.pt --out facadeseg-rt.onnx --version 0.1.0
 ```
 
-Every dataset labels either parts or dirt, never both. A small network that learns from them directly gets worse
-at whatever its kind of photo has no labels for. So a larger network, the teacher, learns first. It then fills the
-gaps in the training photos, only where it is sure and never where a person has labelled something. The small
-network learns from both.
+Every dataset labels either parts or dirt, never both. A small network that learns from the labels alone gets
+worse at whatever that kind of photo has no labels for: on close photos of dirty wall, it stops recognising the
+wall. So a larger network, the teacher, learns first. The small network then learns from the labels and also
+imitates the teacher's answer for every pixel. Missing labels stay missing, and are never taken for "clean".
 
 Training writes a checkpoint after every check, so `--resume` continues an interrupted run. It stops by itself
 when the validation score no longer improves. The export sets the confidence and the dirt thresholds on

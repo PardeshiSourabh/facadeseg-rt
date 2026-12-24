@@ -146,11 +146,6 @@ def prepare(args: argparse.Namespace) -> None:
     for name in args.dataset:
         if name not in ADAPTERS:
             raise InputError(f"Unknown dataset {name}. Known: {', '.join(ADAPTERS)}")
-    if args.teacher:
-        from .data.relabel import relabel
-
-        print(relabel(args.teacher, args.dataset, args.data))
-        return
     for name in args.dataset:
         print(run(registry[name], args.data, args.splits, workers=args.workers))
 
@@ -263,7 +258,6 @@ def _parser() -> argparse.ArgumentParser:
     p = commands.add_parser("prepare", parents=[data], help="download and convert training datasets")
     p.add_argument("dataset", nargs="+")
     p.add_argument("--splits", type=Path, default=Path("configs/splits"))
-    p.add_argument("--teacher", type=Path, help="checkpoint that fills the labels a dataset does not have")
     p.add_argument("--workers", type=int, default=8)
     p.set_defaults(run=prepare)
 

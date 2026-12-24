@@ -65,6 +65,24 @@ def combined_loss(
     return terms["parts"] + soiling_weight * terms["soiling"], {k: v.detach() for k, v in terms.items()}
 
 
+def imitation_loss(ours: Logits, teacher: Logits) -> Tensor:
+    """How far the answers are from the teacher's, on every pixel, labelled or not (Kullback-Leibler)."""
+    size = teacher.parts.shape[-2:]
+    return torch.stack(
+        [
+            F.kl_div(
+                F.interpolate(a.float(), size=size, mode="bilinear", align_corners=False).log_softmax(1),
+                b.float().log_softmax(1),
+                reduction="none",
+                log_target=True,
+            )
+            .sum(1)
+            .mean()
+            for a, b in zip(ours, teacher, strict=True)
+        ]
+    ).sum()
+
+
 def class_weights(shares: dict[str, float], order: list[str], power: float = 0.5) -> Tensor:
     """Give rare classes more weight, softened by ``power`` and normalised to a mean of one."""
     values = torch.tensor([max(shares.get(name, 0.0), 1e-4) for name in order]) ** -power

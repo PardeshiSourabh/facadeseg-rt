@@ -1,11 +1,11 @@
-# The released model. It also learns from what the teacher filled in.
+# The released model. It learns from the labels and imitates the teacher.
 name = "small"
 track = "releasable"
 teacher = "teacher"
 test = ["cmp"]
 seed = 1
 encoder = "mobilenetv3_large_100.ra_in1k"
-steps = 12000
+steps = 8000
 batch = 16
 size = 512
 

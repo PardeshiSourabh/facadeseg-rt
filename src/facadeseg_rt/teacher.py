@@ -1,23 +1,14 @@
-"""A large, slow network that is only used offline, to label what the datasets leave unlabelled."""
+"""A large, slow network that only helps to train the small one."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
-from pathlib import Path
-
-import numpy as np
 import timm
 import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from .data.manifest import Record
-from .images import Rgb, read_mask, read_rgb, write_raw
-from .model import Logits, Normalise, conv, separable, upsample
-from .runtime import Prediction, working_size
-from .taxonomy import ASSESSED_PARTS, IGNORE, Part, Soiling
+from .model import Logits, Normalise, conv, separable
+from .taxonomy import Part, Soiling
 
 PATCH = 14
 
@@ -68,83 +59,3 @@ class TeacherNet(nn.Module):
         )
         fused = self.fuse(torch.cat([coarse, detail], 1))
         return Logits(self.parts(fused), self.soiling(fused))
-
-
-class TeacherPredictor:
-    """Averages the teacher's answers over several picture sizes and over mirror images."""
-
-    def __init__(
-        self, model: nn.Module, device: torch.device, sides: Sequence[int] = (768, 1024, 1536)
-    ) -> None:
-        self.model, self.device, self.sides = model.eval(), device, tuple(sides)
-
-    @torch.inference_mode()
-    def __call__(self, image: Rgb) -> Prediction:
-        largest = max(image.shape[:2])
-        size = working_size(image.shape[0], image.shape[1], min(largest, max(self.sides)))
-        tensor = torch.from_numpy(image.transpose(2, 0, 1)[None].copy()).to(self.device).float()
-        parts = torch.zeros((len(Part), *size), device=self.device)
-        soiling = torch.zeros(size, device=self.device)
-        # Small photos are enlarged at most to twice their size.
-        used = sorted({min(side, 2 * largest) for side in self.sides})
-        for side in used:
-            view = F.interpolate(
-                tensor,
-                size=working_size(image.shape[0], image.shape[1], side),
-                mode="bilinear",
-                align_corners=False,
-                antialias=True,
-            )
-            with torch.autocast(self.device.type, torch.bfloat16, enabled=self.device.type == "cuda"):
-                logits = self.model(torch.cat([view, view.flip(-1)]))
-            maps = [upsample(x.float(), size).softmax(1) for x in logits]
-            both = [(x[0] + x[1].flip(-1)) / (2 * len(used)) for x in maps]
-            parts += both[0]
-            soiling += both[1][Soiling.SOILED]
-        confidence, part = parts.max(0)
-        return Prediction(part.byte().cpu().numpy(), confidence.cpu().numpy(), soiling.cpu().numpy())
-
-
-@dataclass(frozen=True, slots=True)
-class Cutoffs:
-    """How sure the teacher must be before its answer is used as a label."""
-
-    part_confidence: float
-    clean_below: float
-    soiled_above: float
-
-
-def fill_missing_labels(
-    predict: Callable[[Rgb], Prediction],
-    records: Sequence[Record],
-    root: Path,
-    folder: str,
-    cutoffs: Cutoffs,
-) -> list[Record]:
-    """Give each training image a teacher label for the task its dataset does not cover.
-
-    Labels made by people are never changed. Validation and test images are never touched, and
-    whatever the teacher is unsure of stays ignored.
-    """
-
-    def one(record: Record) -> Record:
-        if record.split != "train" or (record.parts and record.soiling):
-            return record
-        task = "soiling" if record.parts else "parts"
-        target = root / folder / task / f"{record.id}.png"
-        if not target.exists():
-            output = predict(read_rgb(root / record.image)).resized(record.height, record.width)
-            mask = np.full(output.part.shape, IGNORE, np.uint8)
-            if task == "soiling":
-                mask[output.soiling <= cutoffs.clean_below] = Soiling.CLEAN
-                mask[output.soiling >= cutoffs.soiled_above] = Soiling.SOILED
-                mask[~np.isin(read_mask(root / str(record.parts)), ASSESSED_PARTS)] = IGNORE
-            else:
-                sure = output.confidence >= cutoffs.part_confidence
-                mask[sure] = output.part[sure]
-            write_raw(target, mask)
-        stored = target.relative_to(root).as_posix()
-        return replace(record, soiling=stored) if task == "soiling" else replace(record, parts=stored)
-
-    with ThreadPoolExecutor(3) as pool:
-        return list(pool.map(one, records))

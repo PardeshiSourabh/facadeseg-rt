@@ -1,4 +1,4 @@
-# Large, slow network that is only used offline to label what the datasets leave blank.
+# Large, slow network that the small one imitates.
 name = "teacher"
 track = "releasable"
 test = ["cmp"]
