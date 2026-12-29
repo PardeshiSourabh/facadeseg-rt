@@ -8,8 +8,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .errors import DataError
-from .taxonomy import Mask
+from facadeseg_rt.errors import DataError
+from facadeseg_rt.taxonomy import Mask
 
 Rgb = NDArray[np.uint8]
 

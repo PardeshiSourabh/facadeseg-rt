@@ -17,6 +17,7 @@ from onnxruntime.quantization.shape_inference import quant_pre_process
 
 from facadeseg_rt.data.manifest import Record, read_manifest
 from facadeseg_rt.images import read_rgb
+from facadeseg_rt.paths import DATA
 from facadeseg_rt.runtime import METADATA_KEY, ModelInfo, shrink, working_size
 
 
@@ -65,7 +66,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--photos", type=int, default=64)
     args = parser.parse_args()
     model = onnx.load(str(args.weights))

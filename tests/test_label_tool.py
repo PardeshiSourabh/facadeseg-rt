@@ -11,8 +11,6 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools" / "label_soiling"))
 import server as tool
 
 from facadeseg_rt.data.manifest import read_manifest, write_manifest

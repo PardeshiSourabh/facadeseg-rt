@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .taxonomy import IGNORE, Mask
+from facadeseg_rt.taxonomy import IGNORE, Mask
 
 Counts = NDArray[np.int64]
 Floats = NDArray[np.floating[Any]]

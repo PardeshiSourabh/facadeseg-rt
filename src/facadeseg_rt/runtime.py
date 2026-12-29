@@ -16,11 +16,11 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .download import sha256_file
-from .errors import InputError, MissingExtraError, ResourceError, WeightsError
-from .images import Rgb
-from .taxonomy import FACADE_PARTS, Mask, among
-from .weights import cache_folder
+from facadeseg_rt.download import sha256_file
+from facadeseg_rt.errors import InputError, MissingExtraError, ResourceError, WeightsError
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.taxonomy import FACADE_PARTS, Mask, among
+from facadeseg_rt.weights import cache_folder
 
 log = logging.getLogger(__name__)
 Map = NDArray[np.float32]

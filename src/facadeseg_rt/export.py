@@ -14,11 +14,11 @@ import numpy as np
 import torch
 from torch import nn
 
-from .errors import WeightsError
-from .images import Rgb
-from .model import Deployed, Scaling
-from .registry import Registry
-from .runtime import METADATA_KEY, Engine, ModelInfo, shrink, working_size
+from facadeseg_rt.errors import WeightsError
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.model import Deployed, Scaling
+from facadeseg_rt.registry import Registry
+from facadeseg_rt.runtime import METADATA_KEY, Engine, ModelInfo, shrink, working_size
 
 log = logging.getLogger(__name__)
 OPSET = 20

@@ -6,8 +6,8 @@ import random
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 
-from ..errors import DataError
-from .manifest import SPLITS, Record
+from facadeseg_rt.data.manifest import SPLITS, Record
+from facadeseg_rt.errors import DataError
 
 
 def assign_splits(groups: Mapping[str, int], shares: Sequence[float], seed: int) -> dict[str, str]:

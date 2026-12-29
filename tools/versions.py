@@ -16,6 +16,7 @@ from facadeseg_rt import evaluate
 from facadeseg_rt.data.manifest import read_manifest
 from facadeseg_rt.images import Rgb
 from facadeseg_rt.metrics import class_scores, detection
+from facadeseg_rt.paths import DATA
 from facadeseg_rt.runtime import Engine, Prediction
 from steadiness import dirt_state
 
@@ -90,7 +91,7 @@ def main() -> None:
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--eight-bit", type=Path, help="copy made by tools/quantize.py")
     parser.add_argument("--devices", nargs="+", default=["cuda", "tensorrt"])
-    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     original = Engine(args.weights, "cpu")

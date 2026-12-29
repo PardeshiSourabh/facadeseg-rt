@@ -14,13 +14,13 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .errors import InputError
-from .images import Rgb, write_raw, write_rgb
-from .mapping import FacadeMap, View, build_map
-from .predict import FacadeSegmenter, open_image
-from .report import SCHEMA_VERSION, Region, States, about, overlay, regions, states, summarise
-from .taxonomy import IGNORE, Soiling
-from .video import VIDEO_SUFFIXES, VideoReader
+from facadeseg_rt.errors import InputError
+from facadeseg_rt.images import Rgb, write_raw, write_rgb
+from facadeseg_rt.mapping import FacadeMap, View, build_map
+from facadeseg_rt.predict import FacadeSegmenter, open_image
+from facadeseg_rt.report import SCHEMA_VERSION, Region, States, about, overlay, regions, states, summarise
+from facadeseg_rt.taxonomy import IGNORE, Soiling
+from facadeseg_rt.video import VIDEO_SUFFIXES, VideoReader
 
 log = logging.getLogger(__name__)
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".webp"}

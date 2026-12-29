@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 
 from facadeseg_rt.data.manifest import Record, read_manifest
+from facadeseg_rt.paths import DATA
 from facadeseg_rt.taxonomy import Part
 
 SEED = 7
@@ -165,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--port", type=int, default=8795)
     args = parser.parse_args()
     Handler.store = Store(args.data)

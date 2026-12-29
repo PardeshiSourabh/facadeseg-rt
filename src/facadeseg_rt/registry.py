@@ -9,7 +9,7 @@ from datetime import date
 from enum import StrEnum
 from pathlib import Path
 
-from .errors import LicenceError
+from facadeseg_rt.errors import LicenceError
 
 
 class Track(StrEnum):

@@ -12,9 +12,9 @@ import torch
 from numpy.typing import NDArray
 from torch import Tensor
 
-from .images import Rgb
-from .runtime import Prediction, shrink, working_size
-from .taxonomy import Part
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.runtime import Prediction, shrink, working_size
+from facadeseg_rt.taxonomy import Part
 
 PART_PROMPTS: dict[Part, tuple[str, ...]] = {
     Part.BACKGROUND: ("sky", "road"),

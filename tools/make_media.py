@@ -17,6 +17,7 @@ from facadeseg_rt.evaluate import run
 from facadeseg_rt.images import Rgb, read_rgb
 from facadeseg_rt.inspection import best_view, number_regions, read_views
 from facadeseg_rt.mapping import UNSEEN, build_map
+from facadeseg_rt.paths import DATA
 from facadeseg_rt.report import overlay, regions, states
 from facadeseg_rt.taxonomy import PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part
 from figures import INK, PAPER, beside, stacked, titled
@@ -155,7 +156,7 @@ def make_disagreements(segmenter: FacadeSegmenter, data: Path) -> list[str]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, help="model file, by default the released one")
-    parser.add_argument("--data", type=Path, default=Path("data"), help="needs prepared BFDD and Hznu photos")
+    parser.add_argument("--data", type=Path, default=DATA, help="needs prepared BFDD and Hznu photos")
     args = parser.parse_args()
     segmenter = FacadeSegmenter(args.weights)
     photos = {Path(r.image).stem: args.data / r.image for r in _tested(args.data, "bfdd")}

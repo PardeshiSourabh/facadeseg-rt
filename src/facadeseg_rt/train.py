@@ -20,23 +20,28 @@ import torch
 from torch import Tensor, nn
 from torch.utils.data import DataLoader, Sampler
 
-from . import evaluate
-from .data.loader import Batch, Source, TrainingViews
-from .data.manifest import Record, read_manifest
-from .data.prepare import balance
-from .data.splits import check_leakage
-from .download import sha256_file
-from .errors import DataError, ResourceError
-from .images import Rgb
-from .losses import class_weights
-from .metrics import class_scores
-from .model import Deployed, Scaling
-from .networks import build, training_loss
-from .registry import Track, enforce, load_registry
-from .runtime import Prediction, shrink, working_size
-from .taxonomy import Part, Soiling
+from facadeseg_rt import evaluate
+from facadeseg_rt.data.loader import Batch, Source, TrainingViews
+from facadeseg_rt.data.manifest import Record, read_manifest
+from facadeseg_rt.data.prepare import balance
+from facadeseg_rt.data.splits import check_leakage
+from facadeseg_rt.download import sha256_file
+from facadeseg_rt.errors import DataError, ResourceError
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.losses import class_weights
+from facadeseg_rt.metrics import class_scores
+from facadeseg_rt.model import Deployed, Scaling
+from facadeseg_rt.networks import build, training_loss
+from facadeseg_rt.paths import PROJECT_ROOT
+from facadeseg_rt.registry import Track, enforce, load_registry
+from facadeseg_rt.runtime import Prediction, shrink, working_size
+from facadeseg_rt.taxonomy import Part, Soiling
 
 log = logging.getLogger(__name__)
+LOG_EVERY = 100  # steps between log lines, each of which also checks that the loss is finite
+MAX_GRADIENT_NORM = 5.0
+
+_Losses = tuple[Tensor, dict[str, Tensor]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +70,15 @@ class TrainConfig:
     check_every: int = 1000
     patience: int = 5
     workers: int = 8
+
+
+@dataclass(frozen=True, slots=True)
+class _Teacher:
+    """A finished run whose answers are imitated, and what has to be recorded about it."""
+
+    model: nn.Module
+    datasets: list[str]
+    sha256: str
 
 
 def load_config(path: Path) -> TrainConfig:
@@ -152,7 +166,11 @@ def _versions() -> dict[str, str]:
 def _commit() -> str:
     try:
         run = subprocess.run(
-            ["git", "describe", "--always", "--dirty"], capture_output=True, text=True, check=True
+            ["git", "describe", "--always", "--dirty"],
+            cwd=PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
         )
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
@@ -215,6 +233,123 @@ def load_records(config: TrainConfig, root: Path) -> tuple[list[Record], dict[st
     return records, hashes
 
 
+def _load_teacher(config: TrainConfig, runs: Path, device: torch.device) -> _Teacher | None:
+    if not config.teacher:
+        return None
+    path = runs / config.teacher / "best.pt"
+    if not path.exists():
+        raise DataError(f"{path} is missing. Train {config.teacher} first.")
+    model, learnt = load_model(path, device)
+    model.requires_grad_(False)
+    return _Teacher(model, learnt["datasets"], sha256_file(path))
+
+
+def _task_weights(shares: dict[str, Any], device: torch.device) -> dict[str, Tensor]:
+    return {
+        "parts": class_weights(shares["parts"], [p.name.lower() for p in Part]).to(device),
+        "soiling": class_weights(shares["soiling"], [s.name.lower() for s in Soiling]).to(device),
+    }
+
+
+def _loader(
+    config: TrainConfig, records: list[Record], root: Path, step: int, device: torch.device
+) -> DataLoader[Batch]:
+    views = TrainingViews(
+        records, config.sources, root, size=config.size, length=config.steps * config.batch, seed=config.seed
+    )
+    return DataLoader(
+        views,
+        config.batch,
+        sampler=_FromStep(step * config.batch, config.steps * config.batch),
+        num_workers=config.workers,
+        drop_last=True,
+        pin_memory=device.type == "cuda",
+        multiprocessing_context="spawn" if config.workers else None,
+        prefetch_factor=3 if config.workers else None,
+        # Its own generator: otherwise restarting the loader would shift the random stream dropout uses.
+        generator=torch.Generator(),
+    )
+
+
+class _Run:
+    """Everything that changes while training, and how it is saved and restored."""
+
+    def __init__(self, config: TrainConfig, folder: Path, device: torch.device, resume: bool) -> None:
+        self.config, self.folder, self.device = config, folder, device
+        self.last, self.best = folder / "last.pt", folder / "best.pt"
+        resuming = resume and self.last.exists()
+        self.model = build(config.encoder, config.width, config.pretrained and not resuming).to(device)
+        self.average = deepcopy(self.model).eval().requires_grad_(False)
+        self.optimiser = torch.optim.AdamW(_groups(self.model, config))
+        self.schedule = torch.optim.lr_scheduler.LambdaLR(self.optimiser, _schedule(config))
+        self.step, self.top, self.stale = 0, -1.0, 0
+        self.history: list[dict[str, Any]] = []
+        if resuming:
+            self._restore()
+
+    def _restore(self) -> None:
+        state = torch.load(self.last, map_location=self.device, weights_only=True)
+        self.model.load_state_dict(state["model"])
+        self.average.load_state_dict(state["average"])
+        self.optimiser.load_state_dict(state["optimiser"])
+        self.schedule.load_state_dict(state["schedule"])
+        self.step, self.top = state["step"], state["top"]
+        self.stale, self.history = state["stale"], state["history"]
+        torch.set_rng_state(state["rng"].cpu())
+        log.info("resumed at step %d", self.step)
+
+    def update(self, batch: Batch, weights: dict[str, Tensor], teacher: _Teacher | None) -> _Losses:
+        """One optimiser step. Returns the total loss and its parts."""
+        images, parts, soiling = batch
+        loss, terms = training_loss(
+            self.model,
+            images.to(self.device, non_blocking=True).float(),
+            parts.to(self.device, non_blocking=True),
+            soiling.to(self.device, non_blocking=True),
+            weights,
+            self.config.soiling_weight,
+            teacher.model if teacher else None,
+            self.config.teacher_weight,
+        )
+        self.optimiser.zero_grad(set_to_none=True)
+        loss.backward()  # type: ignore[no-untyped-call]
+        nn.utils.clip_grad_norm_(
+            [p for p in self.model.parameters() if p.grad is not None], MAX_GRADIENT_NORM
+        )
+        self.optimiser.step()
+        self.schedule.step()
+        _follow(self.average, self.model, self.step, self.config.ema)
+        self.step += 1
+        return loss, terms
+
+    def check(self, held_out: list[Record], root: Path, facts: dict[str, Any]) -> bool:
+        """Score the averaged weights, keep the best and save the state. False once patience has run out."""
+        scores = validate(torch_predictor(self.average, self.device, self.config.side), held_out, root)
+        self.history.append({"step": self.step, **scores})
+        log.info("check at %d: %s", self.step, " ".join(f"{k} {v:.4f}" for k, v in scores.items()))
+        if scores["score"] > self.top:
+            self.top, self.stale = scores["score"], 0
+            _save(
+                {**facts, "model": self.average.state_dict(), "step": self.step, "scores": scores}, self.best
+            )
+        else:
+            self.stale += 1
+        state = {
+            "model": self.model.state_dict(),
+            "average": self.average.state_dict(),
+            "optimiser": self.optimiser.state_dict(),
+            "schedule": self.schedule.state_dict(),
+            "step": self.step,
+            "top": self.top,
+            "stale": self.stale,
+            "history": self.history,
+            "rng": torch.get_rng_state(),
+        }
+        _save(state, self.last)
+        (self.folder / "history.json").write_text(json.dumps(self.history, indent=1))
+        return self.stale < self.config.patience
+
+
 def train(
     config: TrainConfig,
     *,
@@ -227,48 +362,24 @@ def train(
 ) -> Path:
     """Run to the end, or to ``stop_after`` steps, and return the path of the best weights."""
     target = pick_device(device)
-    datasets, teacher, origin = [s.name for s in config.sources], None, {}
-    if config.teacher:
-        path = runs / config.teacher / "best.pt"
-        if not path.exists():
-            raise DataError(f"{path} is missing. Train {config.teacher} first.")
-        teacher, learnt = load_model(path, target)
-        teacher.requires_grad_(False)
-        # Whatever limits the teacher's data also limits what learns from its answers.
-        datasets = list(dict.fromkeys([*datasets, *learnt["datasets"]]))
-        origin = {"teacher_sha256": sha256_file(path)}
+    teacher = _load_teacher(config, runs, target)
+    # Whatever limits the teacher's data also limits what learns from its answers.
+    datasets = list(
+        dict.fromkeys([*(s.name for s in config.sources), *(teacher.datasets if teacher else [])])
+    )
     enforce(config.track, load_registry(registry), datasets, config.test)
     records, hashes = load_records(config, root)
     folder = runs / config.name
     folder.mkdir(parents=True, exist_ok=True)
-    last, best = folder / "last.pt", folder / "best.pt"
-    if last.exists() and not resume:
+    if (folder / "last.pt").exists() and not resume:
         raise DataError(
             f"{folder} already holds a run. Pass --resume to continue it, or choose another name."
         )
 
     torch.manual_seed(config.seed)
-    pretrained = config.pretrained and not (resume and last.exists())
-    model = build(config.encoder, config.width, pretrained).to(target)
-    average = deepcopy(model).eval().requires_grad_(False)
-    optimiser = torch.optim.AdamW(_groups(model, config))
-    schedule = torch.optim.lr_scheduler.LambdaLR(optimiser, _schedule(config))
-    step, top, stale, history = 0, -1.0, 0, []
-    if resume and last.exists():
-        state = torch.load(last, map_location=target, weights_only=True)
-        model.load_state_dict(state["model"])
-        average.load_state_dict(state["average"])
-        optimiser.load_state_dict(state["optimiser"])
-        schedule.load_state_dict(state["schedule"])
-        step, top, stale, history = state["step"], state["top"], state["stale"], state["history"]
-        torch.set_rng_state(state["rng"].cpu())
-        log.info("resumed at step %d", step)
-
+    run = _Run(config, folder, target, resume)
     shares = balance([r for r in records if r.split == "train"], root, one_sided=False)["train"]
-    weights = {
-        "parts": class_weights(shares["parts"], [p.name.lower() for p in Part]).to(target),
-        "soiling": class_weights(shares["soiling"], [s.name.lower() for s in Soiling]).to(target),
-    }
+    weights = _task_weights(shares, target)
     facts = {
         "config": json.dumps(asdict(config)),
         "datasets": datasets,
@@ -277,92 +388,40 @@ def train(
     }
     record = {
         **facts,
-        **origin,
+        **({"teacher_sha256": teacher.sha256} if teacher else {}),
         "config": asdict(config),
         "commit": _commit(),
         "versions": _versions(),
         "class_shares": shares,
+        "device": torch.cuda.get_device_name() if target.type == "cuda" else platform.processor(),
     }
-    record["device"] = torch.cuda.get_device_name() if target.type == "cuda" else platform.processor()
     (folder / "run.json").write_text(json.dumps(record, indent=2, default=str))
 
-    views = TrainingViews(
-        records, config.sources, root, size=config.size, length=config.steps * config.batch, seed=config.seed
-    )
-    loader: DataLoader[Batch] = DataLoader(
-        views,
-        config.batch,
-        sampler=_FromStep(step * config.batch, config.steps * config.batch),
-        num_workers=config.workers,
-        drop_last=True,
-        pin_memory=target.type == "cuda",
-        multiprocessing_context="spawn" if config.workers else None,
-        prefetch_factor=3 if config.workers else None,
-        # Its own generator: otherwise restarting the loader would shift the random stream dropout uses.
-        generator=torch.Generator(),
-    )
+    loader = _loader(config, records, root, run.step, target)
     held_out = [r for r in records if r.split == "val"]
-    model.train()
-    started, seen = time.perf_counter(), step
     limit = min(config.steps, stop_after or config.steps)
-    if step >= limit:
-        return best
-    for images, parts, soiling in loader:
-        loss, terms = training_loss(
-            model,
-            images.to(target, non_blocking=True).float(),
-            parts.to(target, non_blocking=True),
-            soiling.to(target, non_blocking=True),
-            weights,
-            config.soiling_weight,
-            teacher,
-            config.teacher_weight,
-        )
-        optimiser.zero_grad(set_to_none=True)
-        loss.backward()  # type: ignore[no-untyped-call]
-        nn.utils.clip_grad_norm_([p for p in model.parameters() if p.grad is not None], 5.0)
-        optimiser.step()
-        schedule.step()
-        _follow(average, model, step, config.ema)
-        step += 1
-        if step % 100 == 0:
+    if run.step >= limit:
+        return run.best
+    run.model.train()
+    started, seen = time.perf_counter(), run.step
+    for batch in loader:
+        loss, terms = run.update(batch, weights, teacher)
+        if run.step % LOG_EVERY == 0:
             if not torch.isfinite(loss):
-                raise DataError(f"loss is {loss.item()} at step {step}")
-            speed = (step - seen) / (time.perf_counter() - started)
+                raise DataError(f"loss is {loss.item()} at step {run.step}")
+            speed = (run.step - seen) / (time.perf_counter() - started)
             shown = " ".join(f"{k} {v.item():.3f}" for k, v in terms.items())
-            log.info("step %d loss %.3f %s, %.1f steps/s", step, loss.item(), shown, speed)
-        finished = step == limit
-        if step % config.check_every == 0 or finished:
-            scores = validate(torch_predictor(average, target, config.side), held_out, root)
-            history.append({"step": step, **scores})
-            log.info("check at %d: %s", step, " ".join(f"{k} {v:.4f}" for k, v in scores.items()))
-            if scores["score"] > top:
-                top, stale = scores["score"], 0
-                _save({**facts, "model": average.state_dict(), "step": step, "scores": scores}, best)
-            else:
-                stale += 1
-            _save(
-                {
-                    "model": model.state_dict(),
-                    "average": average.state_dict(),
-                    "optimiser": optimiser.state_dict(),
-                    "schedule": schedule.state_dict(),
-                    "step": step,
-                    "top": top,
-                    "stale": stale,
-                    "history": history,
-                    "rng": torch.get_rng_state(),
-                },
-                last,
-            )
-            (folder / "history.json").write_text(json.dumps(history, indent=1))
-            if stale >= config.patience:
-                log.info("stopped early: no improvement in %d checks", stale)
+            log.info("step %d loss %.3f %s, %.1f steps/s", run.step, loss.item(), shown, speed)
+        finished = run.step == limit
+        if run.step % config.check_every == 0 or finished:
+            if not run.check(held_out, root, facts):
+                log.info("stopped early: no improvement in %d checks", run.stale)
                 break
-            started, seen = time.perf_counter(), step
+            # Checks take time but no steps, so the speed is measured afresh after each.
+            started, seen = time.perf_counter(), run.step
         if finished:
             break
-    return best
+    return run.best
 
 
 def load_model(path: Path, device: torch.device) -> tuple[nn.Module, dict[str, Any]]:

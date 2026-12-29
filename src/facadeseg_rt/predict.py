@@ -14,11 +14,11 @@ from typing import Any
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from .errors import InputError
-from .images import Rgb
-from .report import image_report, overlay
-from .runtime import STRIDE, TILE, Device, Engine, ModelInfo, Prediction, shrink, working_size
-from .weights import default_weights
+from facadeseg_rt.errors import InputError
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.report import image_report, overlay
+from facadeseg_rt.runtime import STRIDE, TILE, Device, Engine, ModelInfo, Prediction, shrink, working_size
+from facadeseg_rt.weights import default_weights
 
 MARGIN = 96
 LARGEST_SIDE = 8192

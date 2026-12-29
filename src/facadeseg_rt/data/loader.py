@@ -14,10 +14,10 @@ from numpy.typing import NDArray
 from torch import Tensor
 from torch.utils.data import Dataset
 
-from ..errors import DataError
-from ..images import Rgb, read_mask, read_rgb
-from ..taxonomy import IGNORE, Mask, Part, Soiling
-from .manifest import Record
+from facadeseg_rt.data.manifest import Record
+from facadeseg_rt.errors import DataError
+from facadeseg_rt.images import Rgb, read_mask, read_rgb
+from facadeseg_rt.taxonomy import IGNORE, Mask, Part, Soiling
 
 Rng = np.random.Generator
 Batch = tuple[Tensor, Tensor, Tensor]

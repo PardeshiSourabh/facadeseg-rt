@@ -7,8 +7,8 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from .model import Logits, Normalise, conv, separable
-from .taxonomy import Part, Soiling
+from facadeseg_rt.model import Logits, Normalise, conv, separable
+from facadeseg_rt.taxonomy import Part, Soiling
 
 PATCH = 14
 

@@ -10,9 +10,9 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .images import Rgb
-from .runtime import ModelInfo, Prediction
-from .taxonomy import (
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.runtime import ModelInfo, Prediction
+from facadeseg_rt.taxonomy import (
     ASSESSED_PARTS,
     FACADE_PARTS,
     PART_COLOURS,

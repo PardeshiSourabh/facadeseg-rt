@@ -9,8 +9,8 @@ from types import TracebackType
 import cv2
 import numpy as np
 
-from .errors import InputError
-from .images import Rgb
+from facadeseg_rt.errors import InputError
+from facadeseg_rt.images import Rgb
 
 VIDEO_SUFFIXES = {".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v", ".ogv"}
 

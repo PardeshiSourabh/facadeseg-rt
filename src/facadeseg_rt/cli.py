@@ -11,8 +11,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .errors import FacadeSegError, InputError, MissingExtraError
-from .version import __version__
+from facadeseg_rt.errors import FacadeSegError, InputError, MissingExtraError
+from facadeseg_rt.paths import CONFIGS, DATA, RUNS
+from facadeseg_rt.version import __version__
 
 log = logging.getLogger("facadeseg_rt")
 DEVICES = ("auto", "cpu", "cuda", "tensorrt")
@@ -46,7 +47,7 @@ def _percent(value: float) -> str:
 
 
 def _segmenter(args: argparse.Namespace) -> Any:
-    from .predict import FacadeSegmenter
+    from facadeseg_rt.predict import FacadeSegmenter
 
     return FacadeSegmenter(args.weights, args.device, args.offline)
 
@@ -54,9 +55,9 @@ def _segmenter(args: argparse.Namespace) -> Any:
 def _predict_video(segmenter: Any, path: Path, args: argparse.Namespace) -> dict[str, Any]:
     from dataclasses import asdict
 
-    from .report import SCHEMA_VERSION, about, overlay, states, summarise
-    from .smoothing import Smoother
-    from .video import VideoReader, VideoWriter
+    from facadeseg_rt.report import SCHEMA_VERSION, about, overlay, states, summarise
+    from facadeseg_rt.smoothing import Smoother
+    from facadeseg_rt.video import VideoReader, VideoWriter
 
     smoother = Smoother() if not args.no_smoothing else None
     timeline: list[dict[str, Any]] = []
@@ -88,9 +89,9 @@ def _predict_video(segmenter: Any, path: Path, args: argparse.Namespace) -> dict
 
 
 def _predict_image(segmenter: Any, path: Path, args: argparse.Namespace) -> dict[str, Any]:
-    from .images import write_raw, write_rgb
-    from .inspection import state_mask
-    from .report import states
+    from facadeseg_rt.images import write_raw, write_rgb
+    from facadeseg_rt.inspection import state_mask
+    from facadeseg_rt.report import states
 
     result = segmenter.predict(path, args.side)
     full = result.maps.resized(*result.image.shape[:2])
@@ -103,8 +104,8 @@ def _predict_image(segmenter: Any, path: Path, args: argparse.Namespace) -> dict
 
 
 def predict(args: argparse.Namespace) -> None:
-    from .inspection import IMAGE_SUFFIXES, image_files
-    from .video import VIDEO_SUFFIXES
+    from facadeseg_rt.inspection import IMAGE_SUFFIXES, image_files
+    from facadeseg_rt.video import VIDEO_SUFFIXES
 
     source: Path = args.source
     if not source.exists():
@@ -127,7 +128,7 @@ def predict(args: argparse.Namespace) -> None:
 
 
 def inspect(args: argparse.Namespace) -> None:
-    from .inspection import inspect as run
+    from facadeseg_rt.inspection import inspect as run
 
     plan = run(_segmenter(args), args.source, args.out, args.every)
     dirty, unsure = (_percent(plan["summary"][k]) for k in ("soiled_share", "unsure_share"))
@@ -139,9 +140,9 @@ def inspect(args: argparse.Namespace) -> None:
 
 
 def prepare(args: argparse.Namespace) -> None:
-    from .data.adapters import ADAPTERS
-    from .data.prepare import prepare as run
-    from .registry import load_registry
+    from facadeseg_rt.data.adapters import ADAPTERS
+    from facadeseg_rt.data.prepare import prepare as run
+    from facadeseg_rt.registry import load_registry
 
     registry = load_registry(args.registry)
     for name in args.dataset:
@@ -152,8 +153,8 @@ def prepare(args: argparse.Namespace) -> None:
 
 
 def train(args: argparse.Namespace) -> None:
-    from .train import load_config
-    from .train import train as run
+    from facadeseg_rt.train import load_config
+    from facadeseg_rt.train import train as run
 
     paths = {"root": args.data, "runs": args.runs, "registry": args.registry}
     print(run(load_config(args.config), **paths, device=args.device, resume=args.resume))
@@ -161,7 +162,7 @@ def train(args: argparse.Namespace) -> None:
 
 def _contender(args: argparse.Namespace) -> tuple[str, Any, float, Any]:
     """Name, predictor and dirt threshold of whatever is being scored."""
-    from .runtime import Engine
+    from facadeseg_rt.runtime import Engine
 
     if args.weights:
         engine = Engine(args.weights, args.device)
@@ -169,10 +170,10 @@ def _contender(args: argparse.Namespace) -> tuple[str, Any, float, Any]:
         return info.version, lambda image: engine.predict(image, args.side), info.soiled_above, info
     if args.device == "tensorrt":
         raise InputError("--device tensorrt needs an exported model, given with --weights")
-    from .comparators import COMPARATORS
-    from .data.manifest import read_manifest
-    from .release import tune
-    from .train import pick_device
+    from facadeseg_rt.comparators import COMPARATORS
+    from facadeseg_rt.data.manifest import read_manifest
+    from facadeseg_rt.release import tune
+    from facadeseg_rt.train import pick_device
 
     model = COMPARATORS[args.comparator](pick_device(args.device))
     # Tuned on the same validation images and by the same rule as our own model.
@@ -181,8 +182,8 @@ def _contender(args: argparse.Namespace) -> tuple[str, Any, float, Any]:
 
 
 def evaluate(args: argparse.Namespace) -> None:
-    from .data.manifest import read_manifest
-    from .evaluate import evaluate as run
+    from facadeseg_rt.data.manifest import read_manifest
+    from facadeseg_rt.evaluate import evaluate as run
 
     chosen = {}
     for name in args.dataset:
@@ -203,13 +204,13 @@ def evaluate(args: argparse.Namespace) -> None:
 
 
 def export(args: argparse.Namespace) -> None:
-    from .release import export_checkpoint
+    from facadeseg_rt.release import export_checkpoint
 
     _show(export_checkpoint(args.checkpoint, args.out, args.data, args.registry, args.version))
 
 
 def benchmark(args: argparse.Namespace) -> None:
-    from .benchmark import benchmark as run
+    from facadeseg_rt.benchmark import benchmark as run
 
     result = run(
         _segmenter(args),
@@ -241,8 +242,8 @@ def _parser() -> argparse.ArgumentParser:
     model.add_argument("--offline", action="store_true", help="never download, use the cached model only")
     model.add_argument("--side", type=int, help="working size of the long edge in pixels")
     data = argparse.ArgumentParser(add_help=False)
-    data.add_argument("--data", type=Path, default=Path("data"))
-    data.add_argument("--registry", type=Path, default=Path("configs/datasets.toml"))
+    data.add_argument("--data", type=Path, default=DATA)
+    data.add_argument("--registry", type=Path, default=CONFIGS / "datasets.toml")
 
     p = commands.add_parser("predict", parents=[model], help="segment an image, a video or a folder")
     p.add_argument("source", type=Path)
@@ -258,13 +259,13 @@ def _parser() -> argparse.ArgumentParser:
 
     p = commands.add_parser("prepare", parents=[data], help="download and convert training datasets")
     p.add_argument("dataset", nargs="+")
-    p.add_argument("--splits", type=Path, default=Path("configs/splits"))
+    p.add_argument("--splits", type=Path, default=CONFIGS / "splits")
     p.add_argument("--workers", type=int, default=8)
     p.set_defaults(run=prepare)
 
     p = commands.add_parser("train", parents=[data], help="train from a config file")
     p.add_argument("--config", type=Path, required=True)
-    p.add_argument("--runs", type=Path, default=Path("runs"))
+    p.add_argument("--runs", type=Path, default=RUNS)
     p.add_argument("--device", default="auto")
     p.add_argument("--resume", action="store_true")
     p.set_defaults(run=train)

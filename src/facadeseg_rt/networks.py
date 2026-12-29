@@ -7,9 +7,9 @@ from collections.abc import Mapping
 import torch
 from torch import Tensor, nn
 
-from .losses import combined_loss, imitation_loss
-from .model import FacadeNet, Logits, upsample
-from .teacher import TeacherNet
+from facadeseg_rt.losses import combined_loss, imitation_loss
+from facadeseg_rt.model import FacadeNet, Logits, upsample
+from facadeseg_rt.teacher import TeacherNet
 
 
 def build(encoder: str, width: int, pretrained: bool = True) -> nn.Module:

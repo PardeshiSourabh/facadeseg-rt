@@ -14,16 +14,16 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..download import fetch, sha256_file
-from ..errors import DataError
-from ..images import read_mask, read_rgb, write_raw, write_rgb
-from ..registry import Dataset
-from ..taxonomy import IGNORE, PART_COLOURS, SOILED_COLOUR, Mask, Part, Soiling
-from .adapters import ADAPTERS, Item
-from .duplicates import find_duplicates, group_pairs
-from .manifest import SPLITS, Record, write_manifest
-from .splits import assign_splits, check_leakage, drop_overlaps
-from .workers import worker_pool
+from facadeseg_rt.data.adapters import ADAPTERS, Item
+from facadeseg_rt.data.duplicates import find_duplicates, group_pairs
+from facadeseg_rt.data.manifest import SPLITS, Record, write_manifest
+from facadeseg_rt.data.splits import assign_splits, check_leakage, drop_overlaps
+from facadeseg_rt.data.workers import worker_pool
+from facadeseg_rt.download import fetch, sha256_file
+from facadeseg_rt.errors import DataError
+from facadeseg_rt.images import read_mask, read_rgb, write_raw, write_rgb
+from facadeseg_rt.registry import Dataset
+from facadeseg_rt.taxonomy import IGNORE, PART_COLOURS, SOILED_COLOUR, Mask, Part, Soiling
 
 log = logging.getLogger(__name__)
 SHARES = (0.70, 0.12, 0.18)

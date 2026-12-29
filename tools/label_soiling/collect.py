@@ -12,6 +12,7 @@ import numpy as np
 from facadeseg_rt.data.manifest import read_manifest, write_manifest
 from facadeseg_rt.download import sha256_file
 from facadeseg_rt.images import read_mask
+from facadeseg_rt.paths import DATA
 from facadeseg_rt.taxonomy import ASSESSED_PARTS, IGNORE, Mask, Part, Soiling
 
 # Dataset, name of the new set, and the split of each stage.
@@ -37,7 +38,7 @@ def read_done(folder: Path) -> dict[str, list[str]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--data", type=Path, default=DATA)
     args = parser.parse_args()
     folder, manifests = args.data / "labels" / "soiling", args.data / "manifests"
     done = read_done(folder)

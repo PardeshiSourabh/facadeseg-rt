@@ -12,11 +12,11 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from .data.manifest import Record
-from .images import read_mask, read_rgb
-from .model import Scaling, upsample
-from .runtime import shrink, working_size
-from .taxonomy import IGNORE, Soiling
+from facadeseg_rt.data.manifest import Record
+from facadeseg_rt.images import read_mask, read_rgb
+from facadeseg_rt.model import Scaling, upsample
+from facadeseg_rt.runtime import shrink, working_size
+from facadeseg_rt.taxonomy import IGNORE, Soiling
 
 log = logging.getLogger(__name__)
 PIXELS_PER_IMAGE = 5000

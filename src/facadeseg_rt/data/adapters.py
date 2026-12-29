@@ -18,8 +18,8 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageOps
 
-from ..errors import DataError
-from ..taxonomy import IGNORE, Mask, Part, Soiling, remap
+from facadeseg_rt.errors import DataError
+from facadeseg_rt.taxonomy import IGNORE, Mask, Part, Soiling, remap
 
 Rgb = NDArray[np.uint8]
 

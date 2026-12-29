@@ -10,16 +10,16 @@ from typing import Any
 
 import numpy as np
 
-from .calibrate import fit
-from .data.manifest import Record, read_manifest
-from .download import sha256_file
-from .evaluate import Predictor, run, soiling_curve
-from .export import compare, export, weights_licence
-from .images import read_rgb
-from .metrics import Counts, detection
-from .registry import Track, enforce, load_registry
-from .runtime import Engine, ModelInfo
-from .train import load_model, pick_device, torch_predictor
+from facadeseg_rt.calibrate import fit
+from facadeseg_rt.data.manifest import Record, read_manifest
+from facadeseg_rt.download import sha256_file
+from facadeseg_rt.evaluate import Predictor, run, soiling_curve
+from facadeseg_rt.export import compare, export, weights_licence
+from facadeseg_rt.images import read_rgb
+from facadeseg_rt.metrics import Counts, detection
+from facadeseg_rt.registry import Track, enforce, load_registry
+from facadeseg_rt.runtime import Engine, ModelInfo
+from facadeseg_rt.train import load_model, pick_device, torch_predictor
 
 log = logging.getLogger(__name__)
 FALSE_ALARM_RATE = 0.02

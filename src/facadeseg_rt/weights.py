@@ -6,9 +6,9 @@ import os
 import sys
 from pathlib import Path
 
-from .download import fetch, sha256_file
-from .errors import WeightsError
-from .registry import SourceFile
+from facadeseg_rt.download import fetch, sha256_file
+from facadeseg_rt.errors import WeightsError
+from facadeseg_rt.registry import SourceFile
 
 # The hash is what makes a download trustworthy. It changes with every released model.
 MODEL_VERSION = "0.1.0"

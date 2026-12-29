@@ -1,10 +1,5 @@
-import sys
-from pathlib import Path
-
 import cv2
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "tools"))
 
 from facadeseg_rt.evaluate import ImageScore
 from facadeseg_rt.metrics import BINS

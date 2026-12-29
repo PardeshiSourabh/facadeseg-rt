@@ -6,8 +6,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .images import Rgb
-from .runtime import Prediction
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.runtime import Prediction
 
 _TRACK_SIDE = 320
 

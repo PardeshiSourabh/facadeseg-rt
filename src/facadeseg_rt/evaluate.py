@@ -12,9 +12,9 @@ from typing import Any
 
 import numpy as np
 
-from .data.manifest import Record
-from .images import Rgb, read_mask, read_rgb
-from .metrics import (
+from facadeseg_rt.data.manifest import Record
+from facadeseg_rt.images import Rgb, read_mask, read_rgb
+from facadeseg_rt.metrics import (
     BINS,
     Counts,
     bootstrap,
@@ -28,9 +28,9 @@ from .metrics import (
     majority_baseline,
     ranking,
 )
-from .report import states
-from .runtime import ModelInfo, Prediction
-from .taxonomy import ASSESSED_PARTS, IGNORE, Mask, Part, Soiling
+from facadeseg_rt.report import states
+from facadeseg_rt.runtime import ModelInfo, Prediction
+from facadeseg_rt.taxonomy import ASSESSED_PARTS, IGNORE, Mask, Part, Soiling
 
 Predictor = Callable[[Rgb], Prediction]
 FALSE_ALARM_RATES = (0.01, 0.02, 0.05)

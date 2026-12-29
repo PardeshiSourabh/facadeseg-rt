@@ -6,8 +6,8 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor
 
-from .model import Logits
-from .taxonomy import IGNORE, Soiling
+from facadeseg_rt.model import Logits
+from facadeseg_rt.taxonomy import IGNORE, Soiling
 
 
 def segmentation_loss(logits: Tensor, target: Tensor, class_weights: Tensor | None = None) -> Tensor:

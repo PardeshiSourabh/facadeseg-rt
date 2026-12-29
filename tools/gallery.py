@@ -13,6 +13,7 @@ from facadeseg_rt.data.manifest import Record, read_manifest
 from facadeseg_rt.evaluate import ImageScore, run, soiled_iou
 from facadeseg_rt.images import Rgb, read_mask, read_rgb, write_rgb
 from facadeseg_rt.metrics import BINS, class_scores
+from facadeseg_rt.paths import DATA
 from facadeseg_rt.report import states
 from facadeseg_rt.runtime import Engine
 from facadeseg_rt.taxonomy import IGNORE, PART_COLOURS, SOILED_COLOUR, UNSURE_COLOUR, Part, Soiling
@@ -100,7 +101,7 @@ def main() -> None:
     parser.add_argument("dataset")
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--task", choices=["parts", "soiling"], required=True)
-    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--data", type=Path, default=DATA)
     parser.add_argument("--split", default="test")
     parser.add_argument("--count", type=int, default=6)
     parser.add_argument("--ids", nargs="*", help="draw these photos instead of the worst ones")

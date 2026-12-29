@@ -11,8 +11,8 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .errors import WeightsError
-from .registry import SourceFile
+from facadeseg_rt.errors import WeightsError
+from facadeseg_rt.registry import SourceFile
 
 log = logging.getLogger(__name__)
 _CHUNK = 1 << 20

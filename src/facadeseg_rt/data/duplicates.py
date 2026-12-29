@@ -10,8 +10,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from ..errors import DataError
-from .workers import worker_pool
+from facadeseg_rt.data.workers import worker_pool
+from facadeseg_rt.errors import DataError
 
 if TYPE_CHECKING:
     import torch

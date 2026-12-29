@@ -11,9 +11,9 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .images import Rgb
-from .runtime import Prediction
-from .taxonomy import FACADE_PARTS, Mask, Part
+from facadeseg_rt.images import Rgb
+from facadeseg_rt.runtime import Prediction
+from facadeseg_rt.taxonomy import FACADE_PARTS, Mask, Part
 
 Matrix = NDArray[np.float64]
 Grey = NDArray[np.uint8]

@@ -12,12 +12,12 @@ from typing import Any
 
 import numpy as np
 
-from .errors import InputError
-from .predict import FacadeSegmenter, predict_tiled
-from .report import overlay
-from .runtime import shrink, working_size
-from .smoothing import Smoother
-from .video import VideoReader
+from facadeseg_rt.errors import InputError
+from facadeseg_rt.predict import FacadeSegmenter, predict_tiled
+from facadeseg_rt.report import overlay
+from facadeseg_rt.runtime import shrink, working_size
+from facadeseg_rt.smoothing import Smoother
+from facadeseg_rt.video import VideoReader
 
 
 def _command(*parts: str) -> str:

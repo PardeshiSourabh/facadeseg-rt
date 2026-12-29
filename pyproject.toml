@@ -73,6 +73,8 @@ include = ["/src", "/configs", "/LICENSE-WEIGHTS.md", "/THIRD_PARTY.md", "/CHANG
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# The tools are scripts, not a package. Listing their folders lets the tests import them.
+pythonpath = ["tools", "tools/label_soiling"]
 addopts = "-q --strict-markers"
 filterwarnings = ["error::RuntimeWarning"]
 

@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { type Page, expect, test } from "@playwright/test";
 import type { Report } from "@/generated/report";
 
+const WEB_ROOT = path.resolve(import.meta.dirname, "..", "..");
+const readJson = (...parts: string[]) => JSON.parse(readFileSync(path.join(WEB_ROOT, ...parts), "utf8"));
+
 // The site must be built with data first: tools/web_assets.py writes what the Python package says about the sample.
-const expected: Report = JSON.parse(readFileSync("out/data/sample.json", "utf8"));
+const expected: Report = readJson("out", "data", "sample.json");
 
 test.beforeEach(async ({ page, baseURL }) => {
   page.on("pageerror", (error) => {
@@ -109,7 +113,7 @@ test("the evidence page shows every table and fits the screen", async ({ page })
   await page.goto("/");
   await page.getByRole("link", { name: "Evidence" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Evidence");
-  const tables: { title: string }[] = Object.values(JSON.parse(readFileSync("src/generated/evidence.json", "utf8")));
+  const tables: { title: string }[] = Object.values(readJson("src", "generated", "evidence.json"));
   for (const { title } of tables) await expect(page.getByRole("table", { name: title, exact: true })).toBeVisible();
   expect(await sideways(page)).toBe(0);
 });
