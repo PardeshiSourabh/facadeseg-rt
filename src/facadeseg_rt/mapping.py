@@ -210,7 +210,7 @@ class _Canvas:
         seen = self.sums[..., WEIGHT] > 0
         rows, columns = np.flatnonzero(seen.any(1)), np.flatnonzero(seen.any(0))
         crop = np.s_[rows[0] : rows[-1] + 1, columns[0] : columns[-1] + 1]
-        self.place = _move(-columns[0], -rows[0]) @ self.place
+        self.place = _move(-float(columns[0]), -float(rows[0])) @ self.place
         sums, covered = self.sums[crop], seen[crop]
         weight = np.where(covered, sums[..., WEIGHT], 1)
         votes = sums[..., VOTES]

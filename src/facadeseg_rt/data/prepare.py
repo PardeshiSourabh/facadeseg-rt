@@ -112,10 +112,11 @@ def balance(
                     counts = np.bincount(read_mask(root / path)[::2, ::2].ravel(), minlength=256)
                     if one_sided or task == "parts" or counts[Soiling.CLEAN]:
                         totals += counts
-            if totals.sum():
-                labelled = max(1, int(totals.sum() - totals[IGNORE]))
+            pixels, ignored = int(totals.sum()), int(totals[IGNORE])
+            if pixels:
+                labelled = max(1, pixels - ignored)
                 shares = {c.name.lower(): round(float(totals[c] / labelled), 4) for c in kind}
-                shares["ignored"] = round(float(totals[IGNORE] / totals.sum()), 4)
+                shares["ignored"] = round(ignored / pixels, 4)
                 out.setdefault(split, {})[task] = shares
     return out
 

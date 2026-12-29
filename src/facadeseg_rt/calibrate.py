@@ -76,7 +76,7 @@ def fit(model: nn.Module, device: torch.device, side: int, records: Sequence[Rec
             if len(labelled) and not one_sided:
                 chosen = rng.choice(labelled, min(PIXELS_PER_IMAGE, len(labelled)), replace=False)
                 full = upsample(scores.float(), (height, width))[0].flatten(1).T.cpu()
-                found.append((full[chosen], torch.from_numpy(mask.ravel()[chosen])))
+                found.append((full[torch.from_numpy(chosen)], torch.from_numpy(mask.ravel()[chosen])))
     result = {}
     if parts:
         result["parts_temperature"] = fit_temperature(*map(torch.cat, zip(*parts, strict=True)))
