@@ -3,12 +3,7 @@
   "title": "FacadeSeg-RT report 1.0",
   "description": "Written by `facadeseg-rt predict` for images and videos, and by `facadeseg-rt inspect`. New optional fields may be added in 1.x. Fields are renamed or removed only in a new major version.",
   "type": "object",
-  "required": [
-    "schema_version",
-    "source",
-    "model",
-    "summary"
-  ],
+  "required": ["schema_version", "source", "model", "summary"],
   "properties": {
     "schema_version": {
       "const": "1.0"
@@ -34,20 +29,13 @@
     },
     "model": {
       "type": "object",
-      "required": [
-        "version",
-        "track",
-        "licence"
-      ],
+      "required": ["version", "track", "licence"],
       "properties": {
         "version": {
           "type": "string"
         },
         "track": {
-          "enum": [
-            "releasable",
-            "research"
-          ]
+          "enum": ["releasable", "research"]
         },
         "licence": {
           "type": "string"
@@ -56,11 +44,7 @@
     },
     "thresholds": {
       "type": "object",
-      "required": [
-        "soiled_above",
-        "clean_below",
-        "min_confidence"
-      ],
+      "required": ["soiled_above", "clean_below", "min_confidence"],
       "properties": {
         "soiled_above": {
           "$ref": "#/$defs/share"
@@ -75,10 +59,7 @@
     },
     "summary": {
       "type": "object",
-      "required": [
-        "soiled_share",
-        "unsure_share"
-      ],
+      "required": ["soiled_share", "unsure_share"],
       "properties": {
         "facade_share": {
           "$ref": "#/$defs/share",
@@ -99,19 +80,11 @@
         "by_part": {
           "type": "object",
           "propertyNames": {
-            "enum": [
-              "wall",
-              "window",
-              "door"
-            ]
+            "enum": ["wall", "window", "door"]
           },
           "additionalProperties": {
             "type": "object",
-            "required": [
-              "share_of_facade",
-              "soiled_share",
-              "unsure_share"
-            ],
+            "required": ["share_of_facade", "soiled_share", "unsure_share"],
             "properties": {
               "share_of_facade": {
                 "$ref": "#/$defs/share"
@@ -138,11 +111,7 @@
       "description": "The summary once per second of video.",
       "items": {
         "type": "object",
-        "required": [
-          "seconds",
-          "soiled_share",
-          "unsure_share"
-        ],
+        "required": ["seconds", "soiled_share", "unsure_share"],
         "properties": {
           "seconds": {
             "type": "number",
@@ -162,23 +131,13 @@
       "description": "Every photo or sampled video frame, in the order it was seen.",
       "items": {
         "type": "object",
-        "required": [
-          "name",
-          "seconds",
-          "image",
-          "soiled_share",
-          "unsure_share",
-          "outline"
-        ],
+        "required": ["name", "seconds", "image", "soiled_share", "unsure_share", "outline"],
         "properties": {
           "name": {
             "type": "string"
           },
           "seconds": {
-            "type": [
-              "number",
-              "null"
-            ],
+            "type": ["number", "null"],
             "minimum": 0,
             "description": "Time in the video. Null for photos."
           },
@@ -194,10 +153,7 @@
           },
           "outline": {
             "description": "Corners of the view on the map as [x, y]. Null when it did not overlap the rest.",
-            "type": [
-              "array",
-              "null"
-            ],
+            "type": ["array", "null"],
             "minItems": 4,
             "maxItems": 4,
             "items": {
@@ -221,26 +177,14 @@
     },
     "region": {
       "type": "object",
-      "required": [
-        "rank",
-        "part",
-        "box",
-        "area_px",
-        "share_of_facade",
-        "soiling",
-        "priority"
-      ],
+      "required": ["rank", "part", "box", "area_px", "share_of_facade", "soiling", "priority"],
       "properties": {
         "rank": {
           "type": "integer",
           "minimum": 1
         },
         "part": {
-          "enum": [
-            "wall",
-            "window",
-            "door"
-          ]
+          "enum": ["wall", "window", "door"]
         },
         "box": {
           "type": "array",
@@ -270,10 +214,7 @@
       }
     },
     "share_or_null": {
-      "type": [
-        "number",
-        "null"
-      ],
+      "type": ["number", "null"],
       "minimum": 0,
       "maximum": 1,
       "description": "Null means this part was found but not judged for dirt."

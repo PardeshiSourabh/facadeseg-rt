@@ -5,20 +5,20 @@ sizes marked "measured" come from the downloaded files; everything else is the p
 
 ## Summary
 
-| Dataset | Licence | Commercial use | Labels | Role |
-|---|---|---|---|---|
-| Hznu Facade | CC BY 4.0 | Yes | Facade parts | Train and validate parts |
-| BFDD | CC BY 4.0 | Yes | Stains and other defects | Train soiling |
-| Cracks in the Foundation (CiF) | CDLA-Permissive-2.0 | Yes | Algae, rust, mineral deposits | Train soiling by comparison within each photo |
-| Corrosion in Industrial Complexes in Ostrava | CC BY 4.0 | Yes | Rust | Spare, for a later rust class |
-| HKUST Building Facade RGB-IR | CC BY 4.0 | Yes | Hidden hollow areas | None, no soiling labels |
-| CMP Facade | CC BY-SA, no version stated | Yes, share-alike | Facade parts, 12 classes | Held-out test for parts |
-| LIB-HSI | CC BY-NC 4.0 | No | Materials | Blocked for release |
-| dacl10k | CC BY-NC 4.0 | No | Bridge damage, 19 classes | Blocked for release |
-| Irregular Facades | CC BY-NC-SA 4.0 | No | Facade parts, 6 classes | Blocked for release |
-| LabelMeFacade | Non-commercial research only | No | Street scene, 9 classes | Blocked for release |
-| eTRIMS | Research purposes only | No | Street scene, 8 classes | Blocked for release |
-| S2DS | Academic use only, no redistribution | No | Structural defects | Blocked for release |
+| Dataset                                      | Licence                              | Commercial use   | Labels                        | Role                                          |
+| -------------------------------------------- | ------------------------------------ | ---------------- | ----------------------------- | --------------------------------------------- |
+| Hznu Facade                                  | CC BY 4.0                            | Yes              | Facade parts                  | Train and validate parts                      |
+| BFDD                                         | CC BY 4.0                            | Yes              | Stains and other defects      | Train soiling                                 |
+| Cracks in the Foundation (CiF)               | CDLA-Permissive-2.0                  | Yes              | Algae, rust, mineral deposits | Train soiling by comparison within each photo |
+| Corrosion in Industrial Complexes in Ostrava | CC BY 4.0                            | Yes              | Rust                          | Spare, for a later rust class                 |
+| HKUST Building Facade RGB-IR                 | CC BY 4.0                            | Yes              | Hidden hollow areas           | None, no soiling labels                       |
+| CMP Facade                                   | CC BY-SA, no version stated          | Yes, share-alike | Facade parts, 12 classes      | Held-out test for parts                       |
+| LIB-HSI                                      | CC BY-NC 4.0                         | No               | Materials                     | Blocked for release                           |
+| dacl10k                                      | CC BY-NC 4.0                         | No               | Bridge damage, 19 classes     | Blocked for release                           |
+| Irregular Facades                            | CC BY-NC-SA 4.0                      | No               | Facade parts, 6 classes       | Blocked for release                           |
+| LabelMeFacade                                | Non-commercial research only         | No               | Street scene, 9 classes       | Blocked for release                           |
+| eTRIMS                                       | Research purposes only               | No               | Street scene, 8 classes       | Blocked for release                           |
+| S2DS                                         | Academic use only, no redistribution | No               | Structural defects            | Blocked for release                           |
 
 No public dataset was found that labels dirt at pixel level across many different buildings.
 
@@ -31,17 +31,18 @@ No public dataset was found that labels dirt at pixel level across many differen
   6000 px, median 4096.
 - Polygons, not masks. Labels were first drawn by SegFormer and Grounded-SAM, then corrected by hand.
 
-| Class | Images | Polygons | Mean area |
-|---|---|---|---|
-| building | 624 | 960 | 45.2% |
-| window | 624 | 43,519 | 16.0% |
-| sky | 604 | 837 | 19.2% |
-| tree | 489 | 1,952 | 7.5% |
-| door | 193 | 554 | 0.8% |
-| car | 111 | 451 | 0.3% |
-| unlabelled | | | 11.0% |
+| Class      | Images | Polygons | Mean area |
+| ---------- | ------ | -------- | --------- |
+| building   | 624    | 960      | 45.2%     |
+| window     | 624    | 43,519   | 16.0%     |
+| sky        | 604    | 837      | 19.2%     |
+| tree       | 489    | 1,952    | 7.5%      |
+| door       | 193    | 554      | 0.8%      |
+| car        | 111    | 451      | 0.3%      |
+| unlabelled |        |          | 11.0%     |
 
 Points the loader must handle:
+
 - 77 photos are stored rotated while their labels are upright. Applying the EXIF orientation fixes
   them; ignoring it misplaces every label without raising an error.
 - `c_0310` does not match its labels even after rotation. Exclude it.
@@ -68,25 +69,25 @@ Points the loader must handle:
 The archive has no class key, and the IDs do not follow the order in the description. The names below
 were inferred from overlays and from how each area differs from its surroundings.
 
-| ID | Inferred class | Images | Pixels | Evidence |
-|---|---|---|---|---|
-| 0 | background | 838 | 91.96% | |
-| 1 | crack | 833 | 1.70% | thin dark lines |
-| 2 | erosion or whitish run marks | 188 | 0.59% | lighter than surroundings in 91% of images |
-| 3 | hollow area | 383 | 1.11% | warmest class in infrared |
-| 4 | peeling | 584 | 2.15% | exposed base layer, much darker, 96% of images |
-| 5 | stain | 472 | 2.49% | dark streaks and mould, darker in 80% of images |
+| ID  | Inferred class               | Images | Pixels | Evidence                                        |
+| --- | ---------------------------- | ------ | ------ | ----------------------------------------------- |
+| 0   | background                   | 838    | 91.96% |                                                 |
+| 1   | crack                        | 833    | 1.70%  | thin dark lines                                 |
+| 2   | erosion or whitish run marks | 188    | 0.59%  | lighter than surroundings in 91% of images      |
+| 3   | hollow area                  | 383    | 1.11%  | warmest class in infrared                       |
+| 4   | peeling                      | 584    | 2.15%  | exposed base layer, much darker, 96% of images  |
+| 5   | stain                        | 472    | 2.49%  | dark streaks and mould, darker in 80% of images |
 
 **Label consistency.** Neighbouring photos that overlap by at least 30% were aligned, and their labels
 compared on the shared area (391 pairs).
 
-| Class | Pixels labelled again in the other photo, within 5 px | Overlap IoU |
-|---|---|---|
-| crack | 87% | 0.38 |
-| ID 2 | 89% | 0.71 |
-| hollow area | 88% | 0.64 |
-| peeling | 91% | 0.73 |
-| **stain** | **75%** | **0.48** |
+| Class       | Pixels labelled again in the other photo, within 5 px | Overlap IoU |
+| ----------- | ----------------------------------------------------- | ----------- |
+| crack       | 87%                                                   | 0.38        |
+| ID 2        | 89%                                                   | 0.71        |
+| hollow area | 88%                                                   | 0.64        |
+| peeling     | 91%                                                   | 0.73        |
+| **stain**   | **75%**                                               | **0.48**    |
 
 Stains are the least consistent class, and visible dirt is sometimes left unlabelled. A model scored
 against these labels will look worse than it is, and one trained on them will learn some dirt as clean.
@@ -97,13 +98,13 @@ only. An area that is marked as dirty but labelled as damage is therefore not al
 **Split.** The published split (686 train, 152 test) avoids direct overlap, but photos from the same flights
 are on both sides, so it does not test new buildings. This project splits by flight instead:
 
-| Flight | Photos | Split |
-|---|---|---|
-| 24 June | 313 | train |
-| 25 June, first | 167 | train |
-| 25 June, second | 90 | val |
-| 28 June | 44 | val |
-| 26 June | 224 | test |
+| Flight          | Photos | Split |
+| --------------- | ------ | ----- |
+| 24 June         | 313    | train |
+| 25 June, first  | 167    | train |
+| 25 June, second | 90     | val   |
+| 28 June         | 44     | val   |
+| 26 June         | 224    | test  |
 
 The same walls were photographed on 25 and 26 June: 23 pairs match across the two days. The 13 training
 photos involved are left out, so no wall in the test set was seen in training.
@@ -126,11 +127,11 @@ photos involved are left out, so no wall in the test set was seen in training.
 labels teaches a model that such photos are dirty everywhere. Training therefore only asks that marked dirt
 looks dirtier than the rest of its own photo. Three runs of 4,000 steps show the difference:
 
-| Use of CiF in training | Marked dirt rated above the rest of its photo, on 82 unseen photos | Wall called dirty in 75 unseen Hangzhou photos |
-|---|---|---|
-| Not used | 62% | 3.1% |
-| Ordinary labels | 72% | 39.2% |
-| Compared within each photo | 89% | 3.7% |
+| Use of CiF in training     | Marked dirt rated above the rest of its photo, on 82 unseen photos | Wall called dirty in 75 unseen Hangzhou photos |
+| -------------------------- | ------------------------------------------------------------------ | ---------------------------------------------- |
+| Not used                   | 62%                                                                | 3.1%                                           |
+| Ordinary labels            | 72%                                                                | 39.2%                                          |
+| Compared within each photo | 89%                                                                | 3.7%                                           |
 
 ## CMP Facade
 

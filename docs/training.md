@@ -48,13 +48,13 @@ uv run facadeseg-rt evaluate hznu bfdd cif cmp --weights facadeseg-rt.onnx --out
 These scores are from the validation photos, on which every choice was made. The first three networks trained for
 12,000 steps, the released one for 8,000.
 
-| Network | Dirt, average precision (BFDD) | Dirt on bridges, ranking (CiF) | Facade parts, mean overlap (Hznu) | Dirty wall recognised as wall |
-|---|---|---|---|---|
-| Small, learning from the labels only | 0.41 | 90% | 0.77 | 73% |
-| Small, with the teacher's answers stored beforehand | 0.39 | 90% | 0.75 | 98% |
-| PIDNet-S, the same way | 0.38 | 84% | 0.77 | 99% |
-| **Small, imitating the teacher (released)** | **0.42** | **89%** | **0.76** | **99.6%** |
-| Teacher | 0.42 | 87% | 0.80 | 98% |
+| Network                                             | Dirt, average precision (BFDD) | Dirt on bridges, ranking (CiF) | Facade parts, mean overlap (Hznu) | Dirty wall recognised as wall |
+| --------------------------------------------------- | ------------------------------ | ------------------------------ | --------------------------------- | ----------------------------- |
+| Small, learning from the labels only                | 0.41                           | 90%                            | 0.77                              | 73%                           |
+| Small, with the teacher's answers stored beforehand | 0.39                           | 90%                            | 0.75                              | 98%                           |
+| PIDNet-S, the same way                              | 0.38                           | 84%                            | 0.77                              | 99%                           |
+| **Small, imitating the teacher (released)**         | **0.42**                       | **89%**                        | **0.76**                          | **99.6%**                     |
+| Teacher                                             | 0.42                           | 87%                            | 0.80                              | 98%                           |
 
 PIDNet-S is a published network for real-time video. It has 7.9 million parameters, the small network 3.3 million.
 A change of the random seed alone was not measured, so differences of 0.01 or 0.02 may mean nothing.

@@ -1,0 +1,14 @@
+# The website has its own settings.
+web
+.venv
+.notes
+data
+runs
+# Written by the tools and compared byte for byte in CI or by checksum.
+docs/results
+docs/media
+tests/fixtures
+# These hold tables that tools/results.py writes.
+README.md
+docs/model-card.md
+docs/results/README.md
